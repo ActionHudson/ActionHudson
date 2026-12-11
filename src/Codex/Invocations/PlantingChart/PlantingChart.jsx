@@ -1,21 +1,26 @@
-import { Box, ColorSwatch, Group, LoadingOverlay, Stack, Table, Text } from "@mantine/core";
+import { Box, ColorSwatch, Group, Stack, Table, Text } from "@mantine/core";
 import sortBy from 'lodash/sortBy';
 import { DataTable } from 'mantine-datatable';
 import 'mantine-datatable/styles.layer.css';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
-import { Colours } from '../../ArcaneThreads/Colours';
-import { notify } from '../../ArcaneThreads/Notify';
+import useFetchJson from '../../../Helpers/useFetchJson';
+import { Planting_Colours } from "../../ArcaneThreads/Colours";
+import Page from "../../Grimoires/Page/Page";
 import Icon from "../../Runes/Icon/Icon";
+import PageLoader from "../../Runes/PageLoader/PageLoader";
 
 export default function PlantingChart () {
-    const [ plantData, setPlantData ] = useState([]);
-    const [ loading, setLoading ] = useState(true);
+    const { data, loading } = useFetchJson('/aether/manifest.php?table=plants');
+    const plantData = useMemo(() => (Array.isArray(data) ? data : []).map(item => ({
+        ...item,
+        schedule: typeof item.schedule === 'string' ? JSON.parse(item.schedule) : item.schedule
+    })), [data]);
     const [ sortStatus, setSortStatus ] = useState({});
     const statusColors = {
-        SAH: { color: "#a4d13a", label: "Sow at Home" },
-        SO: { color: "#eee296", label: "Sow Outside" },
-        HAR: { color: "#eb9911", label: "Harvest" }
+        SAH: { color: Planting_Colours.SAH, label: "Sow at Home" },
+        SO: { color: Planting_Colours.SO, label: "Sow Outside" },
+        HAR: { color: Planting_Colours.HAR, label: "Harvest" }
     };
 
     const renderStatus = val => {
@@ -29,7 +34,7 @@ export default function PlantingChart () {
                 { values.map((status, i) => (
                     <ColorSwatch
                         key={ i }
-                        color={ statusColors[status]?.color || "#eee" }
+                        color={ statusColors[status]?.color || Planting_Colours.none }
                         size={ 16 }
                     />
                 )) }
@@ -38,41 +43,6 @@ export default function PlantingChart () {
     };
 
     const months = [ "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec" ];
-
-    useEffect(() => {
-        let isMounted = true;
-
-        fetch('/aether/manifest.php?table=plants')
-            .then(res => {
-                if (!res.ok) {
-                    throw new Error('Network response was not ok');
-                }
-                return res.json();
-            })
-            .then(rawData => {
-                if (isMounted) {
-                    if (Array.isArray(rawData)) {
-                        const processedData = rawData.map(item => ({
-                            ...item,
-                            schedule: typeof item.schedule === 'string' ? JSON.parse(item.schedule) : item.schedule
-                        }));
-                        setPlantData(processedData);
-                    }
-                    setLoading(false);
-                }
-            })
-            .catch(err => {
-                if (isMounted) {
-                    notify.error('Error!', 'Failed to connect to database.');
-                    console.warn("Fetch failed, entering local dev fallback mode:", err);
-                    setLoading(false);
-                }
-            });
-
-        return () => {
-            isMounted = false;
-        };
-    }, []);
 
     const columns = [
         {
@@ -119,39 +89,8 @@ export default function PlantingChart () {
     }, [ plantData, sortStatus ]);
 
     return (
-        <Stack
-            gap={ 0 }
-            style={ {
-                backgroundColor: 'white',
-                padding: '1rem',
-                borderRadius: '0.5rem',
-                flex: 1,
-                display: 'flex',
-                flexDirection: 'column',
-                minHeight: 0,
-                height: '100%',
-                position: 'relative'
-            } }
-        >
-            <LoadingOverlay
-                visible={ loading }
-                zIndex={ 1000 }
-                overlayProps={ {
-                    radius: "sm",
-                    blur: 1
-                } }
-                loaderProps={ {
-                    size: 200,
-                    color: Colours.accent.primary,
-                    type: 'oval'
-                } }
-                style={ {
-                    flex: 1,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    minHeight: 0
-                } }
-            />
+        <Page gap={ 0 } style={ { flex: 1, minHeight: 0, position: 'relative' } }>
+            <PageLoader visible={ loading } />
             <Group gap="xs" py="1rem">
                 { Object.entries(statusColors).map(([ key, { color, label } ]) => (
                     <Group key={ key } gap={ 4 }>
@@ -260,6 +199,6 @@ export default function PlantingChart () {
                     )
                 } }
             />
-        </Stack>
+        </Page>
     );
 }

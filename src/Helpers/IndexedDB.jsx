@@ -1,6 +1,8 @@
 const DB_NAME = 'RecipeDB';
 const STORE_NAME = 'favorites';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
+
+const toKey = recipeId => String(recipeId);
 
 const openDB = () => new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
@@ -9,7 +11,22 @@ const openDB = () => new Promise((resolve, reject) => {
         const db = event.target.result;
         if (!db.objectStoreNames.contains(STORE_NAME)) {
             db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+            return;
         }
+
+        // Version 1 saved some ids as numbers and some as text.
+        const store = event.target.transaction.objectStore(STORE_NAME);
+        store.openCursor().onsuccess = cursorEvent => {
+            const cursor = cursorEvent.target.result;
+            if (!cursor) {
+                return;
+            }
+            if (typeof cursor.value.id !== 'string') {
+                store.put({ ...cursor.value, id: toKey(cursor.value.id) });
+                cursor.delete();
+            }
+            cursor.continue();
+        };
     };
 
     request.onsuccess = () => resolve(request.result);
@@ -21,7 +38,7 @@ export const addFavorite = async recipeId => {
     return new Promise((resolve, reject) => {
         const transaction = db.transaction(STORE_NAME, 'readwrite');
         const store = transaction.objectStore(STORE_NAME);
-        const request = store.put({ id: recipeId, timestamp: Date.now() });
+        const request = store.put({ id: toKey(recipeId), timestamp: Date.now() });
 
         request.onsuccess = () => resolve(true);
         request.onerror = () => reject(request.error);
@@ -33,7 +50,7 @@ export const removeFavorite = async recipeId => {
     return new Promise((resolve, reject) => {
         const transaction = db.transaction(STORE_NAME, 'readwrite');
         const store = transaction.objectStore(STORE_NAME);
-        const request = store.delete(recipeId);
+        const request = store.delete(toKey(recipeId));
 
         request.onsuccess = () => resolve(true);
         request.onerror = () => reject(request.error);
@@ -45,7 +62,7 @@ export const getFavoriteById = async recipeId => {
     return new Promise((resolve, reject) => {
         const transaction = db.transaction(STORE_NAME, 'readonly');
         const store = transaction.objectStore(STORE_NAME);
-        const request = store.get(recipeId);
+        const request = store.get(toKey(recipeId));
 
         request.onsuccess = () => resolve(request.result);
         request.onerror = () => reject(request.error);

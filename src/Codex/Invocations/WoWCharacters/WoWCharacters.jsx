@@ -1,14 +1,16 @@
-import { Badge, Box, Group, LoadingOverlay, Stack } from '@mantine/core';
+import { Badge, Box, Group, Stack } from '@mantine/core';
 import sortBy from 'lodash/sortBy';
 import { DataTable } from 'mantine-datatable';
 import PropTypes from "prop-types";
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
+import useFetchJson from '../../../Helpers/useFetchJson';
 import { Class_Colours, Colours } from '../../ArcaneThreads/Colours.js';
-import { notify } from '../../ArcaneThreads/Notify.js';
 import { FontSize, FontWeight } from '../../ArcaneThreads/Sizes.js';
 import FilterControls from '../../Enchantments/FilterControls/FilterControls.jsx';
+import Page from '../../Grimoires/Page/Page';
 import Icon from '../../Runes/Icon/Icon.jsx';
+import PageLoader from '../../Runes/PageLoader/PageLoader';
 import Text from '../../Runes/Text/Text.jsx';
 
 const FILTER_KEYS = [
@@ -62,7 +64,7 @@ const parseJsonData = (val, fallback) => {
             cleanVal = cleanVal.slice(1, -1);
         }
         return JSON.parse(cleanVal);
-    } catch (e) {
+    } catch {
         return fallback;
     }
 };
@@ -91,7 +93,7 @@ const ProfessionList = ({ title, professions }) => {
                                 <div
                                     key={ key }
                                     style={ {
-                                        backgroundColor: isMaxed ? Colours.accent.primary : "#e4e4e4",
+                                        backgroundColor: isMaxed ? Colours.accent.primary : Colours.background,
                                         padding: '8px 8px',
                                         borderRadius: '12px',
                                         fontSize: '12px',
@@ -131,50 +133,22 @@ ProfessionList.propTypes = {
 };
 
 export default function WoWCharacters () {
-    const [ rawData, setRawData ] = useState([]);
-    const [ loading, setLoading ] = useState(true);
+    const { data, loading } = useFetchJson('/aether/manifest.php?table=wow_characters');
+    const rawData = useMemo(
+        () => (Array.isArray(data) ? data : []).map(record => ({
+            ...record,
+            available_roles: parseJsonData(record.available_roles, {}),
+            primary_professions: parseJsonData(record.primary_professions, []),
+            secondary_professions: parseJsonData(record.secondary_professions, []),
+            heritage_armor_unlocked: Boolean(Number(record.heritage_armor_unlocked))
+        })),
+        [data]
+    );
     const [ selected, setSelected ] = useState([]);
     const [ sortStatus, setSortStatus ] = useState({
         columnAccessor: '',
         direction: 'asc'
     });
-
-    useEffect(() => {
-        fetch('/aether/manifest.php?table=wow_characters')
-            .then(res => res.json())
-            .then(data => {
-                if (Array.isArray(data)) {
-                    const parsedData = data.map(record => ({
-                        ...record,
-                        available_roles: parseJsonData(
-                            record.available_roles, {}
-                        ),
-                        primary_professions: parseJsonData(
-                            record.primary_professions, []
-                        ),
-                        secondary_professions: parseJsonData(
-                            record.secondary_professions, []
-                        ),
-                        heritage_armor_unlocked: Boolean(Number(
-                            record.heritage_armor_unlocked
-                        ))
-                    }));
-                    setRawData(parsedData);
-                } else {
-                    notify.error(
-                        'Data Error',
-                        'The server returned an invalid format.'
-                    );
-                    console.error('Invalid data format:', data);
-                }
-                setLoading(false);
-            })
-            .catch(err => {
-                notify.error('Fetch Error', 'Could not load reference data.');
-                console.error(err);
-                setLoading(false);
-            });
-    }, []);
 
     const groupedData = useMemo(() => {
         const groups = {};
@@ -368,33 +342,8 @@ export default function WoWCharacters () {
     ], []);
 
     return (
-        <Stack style={ {
-            backgroundColor: 'white',
-            padding: '1rem',
-            borderRadius: '0.5rem',
-            height: '100%',
-            display: 'flex',
-            flexDirection: 'column'
-        } }>
-            <LoadingOverlay
-                visible={ loading }
-                zIndex={ 1000 }
-                overlayProps={ {
-                    radius: "sm",
-                    blur: 1
-                } }
-                loaderProps={ {
-                    size: 200,
-                    color: Colours.accent.primary,
-                    type: 'oval'
-                } }
-                style={ {
-                    flex: 1,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    minHeight: 0
-                } }
-            />
+        <Page>
+            <PageLoader visible={ loading } />
             <Stack gap="md" pt="md" style={ { flex: 1, minHeight: 0 } }>
                 <FilterControls
                     data={ groupedData }
@@ -455,6 +404,6 @@ export default function WoWCharacters () {
                     />
                 </div>
             </Stack>
-        </Stack>
+        </Page>
     );
 }

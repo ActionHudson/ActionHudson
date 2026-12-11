@@ -1,5 +1,4 @@
-// Checks for the recipe add/update forms. Every rule here is repeated on the
-// server in aether/save_recipe.php, so keep the two in step.
+// Keep these rules in step with aether/save_recipe.php.
 
 export const RECIPE_TYPES = [
     { value: 'breakfast', label: 'Breakfast' },
@@ -23,7 +22,6 @@ export const NUTRITION_FIELDS = [
 export const TEXT_MAX = 255;
 const INGREDIENT_KEYS = [ 'amount', 'unit', 'item', 'prep' ];
 
-// Which form step each field is on, so a failed submit can jump to it.
 const FIELD_STEPS = {
     recipeName: 0, recipeType: 0, source: 0, rating: 0, serves: 0, prepTime: 0, cookTime: 0,
     ...Object.fromEntries(NUTRITION_FIELDS.map(field => [ field.name, 1 ])),
@@ -47,7 +45,6 @@ const checkNumber = (value, { label, min, max, integer }) => {
     return null;
 };
 
-// Parses a JSON list field. Returns { value } or { error }.
 export function parseJsonList (text, { label, required }) {
     if (isBlank(text)) {
         return required ? { error: `${ label } is required` } : { value: [] };
@@ -114,7 +111,6 @@ const checkIngredients = text => {
     return null;
 };
 
-// Errors for one step of the form, as { field: message }.
 export function validateRecipeStep (step, values) {
     const errors = {};
     const set = (field, message) => {
@@ -164,7 +160,6 @@ export function validateRecipeStep (step, values) {
     return errors;
 }
 
-// Errors for every step together.
 export function validateRecipe (values) {
     return [ 0, 1, 2, 3, 4, 5 ].reduce(
         (all, step) => ({ ...all, ...validateRecipeStep(step, values) }),
@@ -177,8 +172,6 @@ export function firstStepWithErrors (errors) {
     return steps.length ? Math.min(...steps) : null;
 }
 
-// Turns valid form values into the database columns. Call only after
-// validateRecipe has found no errors.
 export function buildRecipeData (values) {
     return {
         recipe_name: values.recipeName.trim(),

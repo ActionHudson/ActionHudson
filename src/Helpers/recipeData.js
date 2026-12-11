@@ -7,11 +7,29 @@ const RESIZE_ABOVE_BYTES = 1.5 * 1024 * 1024;
 
 export const recipeImageUrl = filename => filename ? `${ RECIPE_IMAGE_DIR }/${ filename }` : null;
 
+const LIST_FIELDS = [ 'ingredients', 'method', 'notes' ];
+
+export function parseRecipeRecord (record) {
+    const parsed = { ...record };
+    LIST_FIELDS.forEach(field => {
+        if (typeof parsed[field] === 'string') {
+            try {
+                parsed[field] = JSON.parse(parsed[field]);
+            } catch {
+                parsed[field] = [];
+            }
+        }
+        if (!Array.isArray(parsed[field])) {
+            parsed[field] = [];
+        }
+    });
+    return parsed;
+}
+
 const canvasToBlob = (canvas, type, quality) => new Promise(resolve => {
     canvas.toBlob(resolve, type, quality);
 });
 
-// Shrinks large photos before upload. Small images are sent as they are.
 export async function prepareRecipeImage (file) {
     const bitmap = await createImageBitmap(file).catch(() => null);
     if (!bitmap) {
@@ -31,7 +49,7 @@ export async function prepareRecipeImage (file) {
     canvas.getContext('2d').drawImage(bitmap, 0, 0, canvas.width, canvas.height);
     bitmap.close();
 
-    // Some browsers cannot encode WebP and hand back PNG instead: use JPEG then.
+    // Some browsers can't encode WebP and return PNG instead.
     let blob = await canvasToBlob(canvas, 'image/webp', 0.85);
     if (!blob || blob.type !== 'image/webp') {
         blob = await canvasToBlob(canvas, 'image/jpeg', 0.85);
@@ -46,9 +64,6 @@ export async function prepareRecipeImage (file) {
     return new File([blob], `${ baseName }.${ ext }`, { type: blob.type });
 }
 
-// Saves a recipe, and its new image if one is given, in one request. The
-// server keeps the image only if the recipe saves. Pass data.id to update.
-// Returns { id, image_filename }.
 export async function saveRecipe (data, imageFile = null) {
     const body = new FormData();
     body.append('recipe', JSON.stringify(data));
@@ -66,7 +81,7 @@ export async function saveRecipe (data, imageFile = null) {
     try {
         result = await res.json();
     } catch {
-        // The server did not send JSON.
+        result = null;
     }
 
     if (!res.ok || !result?.success) {

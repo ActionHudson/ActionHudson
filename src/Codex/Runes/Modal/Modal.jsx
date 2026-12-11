@@ -9,7 +9,7 @@ export const Modal = settings => {
     modals.open({
         ...restSettings,
         title: title ? (
-            <Group spacing="xs">
+            <Group gap="xs">
                 <Box
                     w={ 10 }
                     h={ 10 }

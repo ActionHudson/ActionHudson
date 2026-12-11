@@ -4,7 +4,7 @@ import PropTypes from 'prop-types';
 import SAclasses from './ScrollArea.module.css';
 
 /**
- * A custom wrapper for Mantine's ScrollArea component, applying default flex styling, custom scrollbar sizing, and scoped CSS classes.
+ * Mantine's ScrollArea with flex sizing, a thin scrollbar and scoped CSS classes.
  * @example
  * <ScrollArea>
  * <div>Scrollable content goes here...</div>

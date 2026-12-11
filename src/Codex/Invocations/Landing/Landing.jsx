@@ -1,19 +1,13 @@
 import { Badge, Stack, Text } from '@mantine/core';
 
 import { useAuth } from '../../../Auth/useAuth';
+import Page from '../../Grimoires/Page/Page';
 
 export default function Landing () {
     const { isLoggedIn, role } = useAuth();
 
     return (
-        <Stack style={ {
-            backgroundColor: 'white',
-            padding: '1rem',
-            borderRadius: '0.5rem',
-            height: '100%',
-            display: 'flex',
-            flexDirection: 'column'
-        } }>
+        <Page>
             { isLoggedIn ? (
                 <Stack gap="xs">
                     <Text fw={ 500 } c="green">
@@ -30,6 +24,6 @@ export default function Landing () {
                     Status: Guest (Not Logged In)
                 </Text>
             ) }
-        </Stack>
+        </Page>
     );
 }

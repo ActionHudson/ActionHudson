@@ -3,22 +3,15 @@ import { Dropzone } from '@mantine/dropzone';
 import PropTypes from 'prop-types';
 import { useEffect, useRef, useState } from 'react';
 
-import { RECIPE_IMAGE_MAX_BYTES, RECIPE_IMAGE_TYPES } from '../../../Helpers/recipeImage';
+import { RECIPE_IMAGE_MAX_BYTES, RECIPE_IMAGE_TYPES } from '../../../Helpers/recipeData';
 import { Colours } from '../../ArcaneThreads/Colours';
 import { notify } from '../../ArcaneThreads/Notify';
 import Icon from '../../Runes/Icon/Icon';
 
 /**
- * Drop or pick one image, with a preview. The file is only held here;
- * the page uploads it when the form is submitted.
+ * Pick or drop one image and preview it. The parent uploads it on save.
  * @example
- * <ImageDropzone file={file} onFileChange={setFile} currentSrc="/data/recipeImages/x.jpg" onRemoveCurrent={...} />
- * @param {Object} props
- * @param {File|null} props.file The newly chosen file, if any.
- * @param {function} props.onFileChange Called with the chosen File, or null to clear it.
- * @param {string|null} [props.currentSrc] URL of the image already saved, shown when no new file is chosen.
- * @param {function} [props.onRemoveCurrent] When given, shows a button to remove the saved image.
- * @param {boolean} [props.disabled=false]
+ * <ImageDropzone file={file} onFileChange={setFile} currentSrc={url} />
  */
 export default function ImageDropzone ({
     file = null,
@@ -30,7 +23,6 @@ export default function ImageDropzone ({
     const [ preview, setPreview ] = useState(null);
     const urlRef = useRef(null);
 
-    // Free the last preview URL when the component goes away.
     useEffect(() => () => {
         if (urlRef.current) {
             URL.revokeObjectURL(urlRef.current);
@@ -47,7 +39,6 @@ export default function ImageDropzone ({
         onFileChange(chosen);
     };
 
-    // Only show the preview while the parent still holds the same file.
     const previewUrl = preview && preview.file === file ? preview.url : null;
 
     const handleReject = rejections => {

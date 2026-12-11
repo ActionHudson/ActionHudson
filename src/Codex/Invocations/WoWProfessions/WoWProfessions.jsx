@@ -1,12 +1,14 @@
-import { Badge, Box, Group, Image, LoadingOverlay, Stack } from '@mantine/core';
+import { Badge, Box, Group, Image, Stack } from '@mantine/core';
 import sortBy from 'lodash/sortBy';
 import { DataTable } from 'mantine-datatable';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 
-import { Class_Colours, Colours, Faction_Colours } from '../../ArcaneThreads/Colours.js';
-import { notify } from '../../ArcaneThreads/Notify.js';
-import { FontSize, FontWeight } from '../../ArcaneThreads/Sizes.js';
+import useFetchJson from '../../../Helpers/useFetchJson';
+import { Class_Colours, Colours } from '../../ArcaneThreads/Colours.js';
+import { FontWeight } from '../../ArcaneThreads/Sizes.js';
+import Page from '../../Grimoires/Page/Page';
 import Icon from '../../Runes/Icon/Icon.jsx';
+import PageLoader from '../../Runes/PageLoader/PageLoader';
 import Text from '../../Runes/Text/Text.jsx';
 
 const parseJsonData = (val, fallback) => {
@@ -19,47 +21,25 @@ const parseJsonData = (val, fallback) => {
             cleanVal = cleanVal.slice(1, -1);
         }
         return JSON.parse(cleanVal);
-    } catch (e) {
+    } catch {
         return fallback;
     }
 };
 
-export default function WoWCharacters () {
-    const [ rawData, setRawData ] = useState([]);
-    const [ loading, setLoading ] = useState(true);
+export default function WoWProfessions () {
+    const { data, loading } = useFetchJson('/aether/manifest.php?table=wow_characters');
+    const rawData = useMemo(
+        () => (Array.isArray(data) ? data : []).map(record => ({
+            ...record,
+            primary_professions: parseJsonData(record.primary_professions, []),
+            secondary_professions: parseJsonData(record.secondary_professions, [])
+        })),
+        [data]
+    );
     const [ sortStatus, setSortStatus ] = useState({
         columnAccessor: '',
         direction: 'asc'
     });
-
-    useEffect(() => {
-        fetch('/aether/manifest.php?table=wow_characters')
-            .then(res => res.json())
-            .then(data => {
-                if (Array.isArray(data)) {
-                    const parsedData = data.map(record => ({
-                        ...record,
-                        primary_professions: parseJsonData(
-                            record.primary_professions, []
-                        ),
-                        secondary_professions: parseJsonData(
-                            record.secondary_professions, []
-                        )
-                    }));
-                    setRawData(parsedData);
-                } else {
-                    notify.error(
-                        'Data Error',
-                        'The server returned an invalid format.'
-                    );
-                }
-                setLoading(false);
-            })
-            .catch(() => {
-                notify.error('Fetch Error', 'Could not load reference data.');
-                setLoading(false);
-            });
-    }, []);
 
     const records = useMemo(() => rawData.map(char => {
         const allProfs = [
@@ -186,15 +166,15 @@ export default function WoWCharacters () {
             title: 'Alchemy',
             sortable: true,
             textAlign: 'center',
-            render: record => (record.alchemy ? (
-                    <Icon
-                        icon="IconCheck"
-                        size={ 20 }
-                        style={ { color: Colours.accent.primary } }
-                    />
-                ) : (
-                    <Text disabled={ true }>-</Text>
-                ))
+            render: record => record.alchemy ? (
+                <Icon
+                    icon="IconCheck"
+                    size={ 20 }
+                    style={ { color: Colours.accent.primary } }
+                />
+            ) : (
+                <Text disabled={ true }>-</Text>
+            )
 
         },
         {
@@ -202,15 +182,15 @@ export default function WoWCharacters () {
             title: 'Blacksmithing',
             sortable: true,
             textAlign: 'center',
-            render: record => (record.blacksmithing ? (
-                    <Icon
-                        icon="IconCheck"
-                        size={ 20 }
-                        style={ { color: Colours.accent.primary } }
-                    />
-                ) : (
-                    <Text disabled={ true }>-</Text>
-                ))
+            render: record => record.blacksmithing ? (
+                <Icon
+                    icon="IconCheck"
+                    size={ 20 }
+                    style={ { color: Colours.accent.primary } }
+                />
+            ) : (
+                <Text disabled={ true }>-</Text>
+            )
 
         },
         {
@@ -218,15 +198,15 @@ export default function WoWCharacters () {
             title: 'Enchanting',
             sortable: true,
             textAlign: 'center',
-            render: record => (record.enchanting ? (
-                    <Icon
-                        icon="IconCheck"
-                        size={ 20 }
-                        style={ { color: Colours.accent.primary } }
-                    />
-                ) : (
-                    <Text disabled={ true }>-</Text>
-                ))
+            render: record => record.enchanting ? (
+                <Icon
+                    icon="IconCheck"
+                    size={ 20 }
+                    style={ { color: Colours.accent.primary } }
+                />
+            ) : (
+                <Text disabled={ true }>-</Text>
+            )
 
         },
         {
@@ -234,15 +214,15 @@ export default function WoWCharacters () {
             title: 'Engineering',
             sortable: true,
             textAlign: 'center',
-            render: record => (record.engineering ? (
-                    <Icon
-                        icon="IconCheck"
-                        size={ 20 }
-                        style={ { color: Colours.accent.primary } }
-                    />
-                ) : (
-                    <Text disabled={ true }>-</Text>
-                ))
+            render: record => record.engineering ? (
+                <Icon
+                    icon="IconCheck"
+                    size={ 20 }
+                    style={ { color: Colours.accent.primary } }
+                />
+            ) : (
+                <Text disabled={ true }>-</Text>
+            )
 
         },
         {
@@ -250,15 +230,15 @@ export default function WoWCharacters () {
             title: 'Herbalism',
             sortable: true,
             textAlign: 'center',
-            render: record => (record.herbalism ? (
-                    <Icon
-                        icon="IconCheck"
-                        size={ 20 }
-                        style={ { color: Colours.accent.primary } }
-                    />
-                ) : (
-                    <Text disabled={ true }>-</Text>
-                ))
+            render: record => record.herbalism ? (
+                <Icon
+                    icon="IconCheck"
+                    size={ 20 }
+                    style={ { color: Colours.accent.primary } }
+                />
+            ) : (
+                <Text disabled={ true }>-</Text>
+            )
 
         },
         {
@@ -266,15 +246,15 @@ export default function WoWCharacters () {
             title: 'Inscription',
             sortable: true,
             textAlign: 'center',
-            render: record => (record.inscription ? (
-                    <Icon
-                        icon="IconCheck"
-                        size={ 20 }
-                        style={ { color: Colours.accent.primary } }
-                    />
-                ) : (
-                    <Text disabled={ true }>-</Text>
-                ))
+            render: record => record.inscription ? (
+                <Icon
+                    icon="IconCheck"
+                    size={ 20 }
+                    style={ { color: Colours.accent.primary } }
+                />
+            ) : (
+                <Text disabled={ true }>-</Text>
+            )
 
         },
         {
@@ -282,15 +262,15 @@ export default function WoWCharacters () {
             title: 'Jewelcrafting',
             sortable: true,
             textAlign: 'center',
-            render: record => (record.jewelcrafting ? (
-                    <Icon
-                        icon="IconCheck"
-                        size={ 20 }
-                        style={ { color: Colours.accent.primary } }
-                    />
-                ) : (
-                    <Text disabled={ true }>-</Text>
-                ))
+            render: record => record.jewelcrafting ? (
+                <Icon
+                    icon="IconCheck"
+                    size={ 20 }
+                    style={ { color: Colours.accent.primary } }
+                />
+            ) : (
+                <Text disabled={ true }>-</Text>
+            )
 
         },
         {
@@ -298,15 +278,15 @@ export default function WoWCharacters () {
             title: 'Leatherworking',
             sortable: true,
             textAlign: 'center',
-            render: record => (record.leatherworking ? (
-                    <Icon
-                        icon="IconCheck"
-                        size={ 20 }
-                        style={ { color: Colours.accent.primary } }
-                    />
-                ) : (
-                    <Text disabled={ true }>-</Text>
-                ))
+            render: record => record.leatherworking ? (
+                <Icon
+                    icon="IconCheck"
+                    size={ 20 }
+                    style={ { color: Colours.accent.primary } }
+                />
+            ) : (
+                <Text disabled={ true }>-</Text>
+            )
 
         },
         {
@@ -314,15 +294,15 @@ export default function WoWCharacters () {
             title: 'Mining',
             sortable: true,
             textAlign: 'center',
-            render: record => (record.mining ? (
-                    <Icon
-                        icon="IconCheck"
-                        size={ 20 }
-                        style={ { color: Colours.accent.primary } }
-                    />
-                ) : (
-                    <Text disabled={ true }>-</Text>
-                ))
+            render: record => record.mining ? (
+                <Icon
+                    icon="IconCheck"
+                    size={ 20 }
+                    style={ { color: Colours.accent.primary } }
+                />
+            ) : (
+                <Text disabled={ true }>-</Text>
+            )
 
         },
         {
@@ -330,15 +310,15 @@ export default function WoWCharacters () {
             title: 'Skinning',
             sortable: true,
             textAlign: 'center',
-            render: record => (record.skinning ? (
-                    <Icon
-                        icon="IconCheck"
-                        size={ 20 }
-                        style={ { color: Colours.accent.primary } }
-                    />
-                ) : (
-                    <Text disabled={ true }>-</Text>
-                ))
+            render: record => record.skinning ? (
+                <Icon
+                    icon="IconCheck"
+                    size={ 20 }
+                    style={ { color: Colours.accent.primary } }
+                />
+            ) : (
+                <Text disabled={ true }>-</Text>
+            )
 
         },
         {
@@ -346,47 +326,22 @@ export default function WoWCharacters () {
             title: 'Tailoring',
             sortable: true,
             textAlign: 'center',
-            render: record => (record.tailoring ? (
-                    <Icon
-                        icon="IconCheck"
-                        size={ 20 }
-                        style={ { color: Colours.accent.primary } }
-                    />
-                ) : (
-                    <Text disabled={ true }>-</Text>
-                ))
+            render: record => record.tailoring ? (
+                <Icon
+                    icon="IconCheck"
+                    size={ 20 }
+                    style={ { color: Colours.accent.primary } }
+                />
+            ) : (
+                <Text disabled={ true }>-</Text>
+            )
 
         }
     ], []);
 
     return (
-        <Stack style={ {
-            backgroundColor: 'white',
-            padding: '1rem',
-            borderRadius: '0.5rem',
-            height: '100%',
-            display: 'flex',
-            flexDirection: 'column'
-        } }>
-            <LoadingOverlay
-                visible={ loading }
-                zIndex={ 1000 }
-                overlayProps={ {
-                    radius: "sm",
-                    blur: 1
-                } }
-                loaderProps={ {
-                    size: 200,
-                    color: Colours.accent.primary,
-                    type: 'oval'
-                } }
-                style={ {
-                    flex: 1,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    minHeight: 0
-                } }
-            />
+        <Page>
+            <PageLoader visible={ loading } />
             <Stack gap="md" pt="md" style={ { flex: 1, minHeight: 0 } }>
                 <div style={ { flex: 1, minHeight: 0 } }>
                     <DataTable
@@ -414,6 +369,6 @@ export default function WoWCharacters () {
                     />
                 </div>
             </Stack>
-        </Stack>
+        </Page>
     );
 }

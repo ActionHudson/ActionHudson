@@ -1,16 +1,18 @@
-import { Code, LoadingOverlay, Stack, Tabs } from '@mantine/core';
+import { Code, Stack, Tabs } from '@mantine/core';
 import sortBy from 'lodash/sortBy';
 import { DataTable } from 'mantine-datatable';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import 'mantine-datatable/styles.css';
 import '@mantine/core/styles.layer.css';
 import 'mantine-datatable/styles.layer.css';
 
+import useFetchJson from '../../../Helpers/useFetchJson';
 import { Colours } from '../../ArcaneThreads/Colours';
 import '../../Runes/DataTable/DataTable.css';
-import { notify } from '../../ArcaneThreads/Notify';
 import FilterControls from '../../Enchantments/FilterControls/FilterControls';
+import Page from '../../Grimoires/Page/Page';
 import Icon from '../../Runes/Icon/Icon';
+import PageLoader from '../../Runes/PageLoader/PageLoader';
 
 const TAB_CONFIG = {
     vessels: {
@@ -89,29 +91,13 @@ const TAB_CONFIG = {
 
 export default function Reference () {
     const [ activeTab, setActiveTab ] = useState('vessels');
-    const [ rawData, setRawData ] = useState([]);
-    const [ loading, setLoading ] = useState(true);
+    const { data, loading } = useFetchJson('/aether/manifest.php?table=references');
+    const rawData = useMemo(() => Array.isArray(data) ? data : [], [data]);
     const [ selected, setSelected ] = useState([]);
     const [ sortStatus, setSortStatus ] = useState({
         columnAccessor: '',
         direction: 'asc'
     });
-
-    useEffect(() => {
-        fetch('/aether/manifest.php?table=references')
-            .then(res => res.json())
-            .then(data => {
-                if (Array.isArray(data)) {
-                    setRawData(data);
-                }
-                setLoading(false);
-            })
-            .catch(err => {
-                notify.error('Fetch Error', 'Could not load reference data.');
-                console.error("Fetch error:", err);
-                setLoading(false);
-            });
-    }, []);
 
     const currentConfig = TAB_CONFIG[activeTab];
 
@@ -193,34 +179,8 @@ export default function Reference () {
     };
 
     return (
-        <Stack
-            style={ {
-                backgroundColor: 'white',
-                padding: '1rem',
-                borderRadius: '0.5rem',
-                height: '100%',
-                position: 'relative'
-            } }
-        >
-            <LoadingOverlay
-                visible={ loading }
-                zIndex={ 1000 }
-                overlayProps={ {
-                    radius: "sm",
-                    blur: 1
-                } }
-                loaderProps={ {
-                    size: 200,
-                    color: Colours.accent.primary,
-                    type: 'oval'
-                } }
-                style={ {
-                    flex: 1,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    minHeight: 0
-                } }
-            />
+        <Page style={ { position: 'relative' } }>
+            <PageLoader visible={ loading } />
             <Tabs
                 color={ Colours.accent.primary }
                 value={ activeTab }
@@ -297,8 +257,8 @@ export default function Reference () {
                                     className="custom-table-scroll"
                                     styles={ {
                                         table: {
-                                            '--mantine-datatable-striped-color': '#ffe9f0',
-                                            '--mantine-datatable-highlight-on-hover-color': '#ffd0df'
+                                            '--mantine-datatable-striped-color': Colours.accent.primaryTint,
+                                            '--mantine-datatable-highlight-on-hover-color': Colours.accent.primaryTintStrong
                                         }
                                     } }
                                     sortIcons={ {
@@ -313,15 +273,12 @@ export default function Reference () {
                                             color={ Colours.accent.primary }
                                         />
                                     } }
-                                    onRowClick={ ({ record }) => {
-                                        console.log(record);
-                                    } }
                                 />
                             ) }
                         </div>
                     </Stack>
                 </Tabs.Panel>
             </Tabs>
-        </Stack>
+        </Page>
     );
 }

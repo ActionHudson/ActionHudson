@@ -7,6 +7,7 @@ import { useState } from 'react';
 
 import { Colours } from '../../ArcaneThreads/Colours';
 import { notify } from '../../ArcaneThreads/Notify';
+import Page from '../../Grimoires/Page/Page';
 import Icon from '../../Runes/Icon/Icon';
 import ScrollArea from '../../Runes/ScrollArea/ScrollArea';
 
@@ -27,8 +28,14 @@ export default function AetherEditor () {
     };
 
     const loadStructure = async () => {
-        if (!tableName) { return notify.error('Enter a table name'); }
-        if (mode === 'update' && !targetId) { return notify.error('Enter an ID for update'); }
+        if (!tableName) {
+            notify.error('Enter a table name');
+            return;
+        }
+        if (mode === 'update' && !targetId) {
+            notify.error('Enter an ID for update');
+            return;
+        }
 
         setLoading(true);
         try {
@@ -39,7 +46,9 @@ export default function AetherEditor () {
             const res = await fetch(url);
             const data = await res.json();
 
-            if (data.error) { throw new Error(data.error); }
+            if (data.error) {
+                throw new Error(data.error);
+            }
 
             form.setValues(data);
             setIsEditing(true);
@@ -67,7 +76,9 @@ export default function AetherEditor () {
             });
 
             const result = await res.json();
-            if (result.error) { throw new Error(result.error); }
+            if (result.error) {
+                throw new Error(result.error);
+            }
 
             notify.success(mode === 'update' ? 'Entry Updated' : 'Entry Inscribed');
 
@@ -85,7 +96,7 @@ export default function AetherEditor () {
     const fieldList = Object.keys(form.values);
 
     return (
-        <Stack p="md" style={ { backgroundColor: 'white', borderRadius: '0.5rem', minHeight: '100%' } }>
+        <Page style={ { height: 'auto', minHeight: '100%' } }>
             <Title order={ 2 } c={ Colours.primary }>Aether Database Bridge</Title>
 
             { !isEditing ? (
@@ -167,6 +178,6 @@ export default function AetherEditor () {
                     </ScrollArea>
                 </Stack>
             ) }
-        </Stack>
+        </Page>
     );
 }

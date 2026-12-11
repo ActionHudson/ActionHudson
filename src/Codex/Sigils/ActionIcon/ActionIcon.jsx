@@ -50,7 +50,7 @@ export default function ActionIcon ({
 
 ActionIcon.propTypes = {
     variant: PropTypes.oneOf([ "outline", "filled" ]),
-    id: PropTypes.number,
+    id: PropTypes.oneOfType([ PropTypes.number, PropTypes.string ]),
     onClick: PropTypes.func,
     size: PropTypes.string,
     iconSize: PropTypes.string,

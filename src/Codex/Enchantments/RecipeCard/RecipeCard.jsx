@@ -22,8 +22,7 @@ export function RecipeCard ({
 
     return (
         <Card
-            component="a"
-            href={ `${ window.location.pathname }/${ recipeId }` }
+            to={ `/recipes/${ recipeId }` }
             shadow="sm"
             padding={ 0 }
             style={ { overflow: 'hidden' } }
@@ -65,10 +64,9 @@ export function RecipeCard ({
 }
 
 RecipeCard.propTypes = {
-    recipeId: PropTypes.number.isRequired,
+    recipeId: PropTypes.oneOfType([ PropTypes.number, PropTypes.string ]).isRequired,
     recipeTitle: PropTypes.string.isRequired,
     isBookmarked: PropTypes.bool.isRequired,
-    loading: PropTypes.bool,
     handleBookmarkToggle: PropTypes.func,
     recipeImage: PropTypes.string
 };

@@ -1,16 +1,18 @@
 import {
-    Accordion, Group, Image,
-    LoadingOverlay, Rating, SimpleGrid, Space,
+    Accordion, Group, Image, Rating, SimpleGrid, Space,
     Stack, Text, Title
 } from '@mantine/core';
-import { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
+import { useEffect, useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
 
+import { useAuth } from '../../../Auth/useAuth';
 import {
     addFavorite,
     getFavoriteById,
     removeFavorite
 } from '../../../Helpers/IndexedDB';
+import { parseRecipeRecord, recipeImageUrl } from '../../../Helpers/recipeData';
+import useFetchJson from '../../../Helpers/useFetchJson';
 import { Colours } from '../../ArcaneThreads/Colours';
 import { notify } from '../../ArcaneThreads/Notify';
 import { Border, Spacing } from '../../ArcaneThreads/Sizes';
@@ -18,6 +20,7 @@ import { MultiplierAccordionControl }
     from '../../Enchantments/MultiplierAccordionControl/MultiplierAccordionControl';
 import Icon from '../../Runes/Icon/Icon';
 import { NumberedStep } from '../../Runes/NumberedStep/NumberedStep';
+import PageLoader from '../../Runes/PageLoader/PageLoader';
 import { RecipeIngredientList }
     from '../../Runes/RecipeIngredientList/RecipeIngredientList';
 import { RecipeStatBox } from '../../Runes/RecipeStatBox/RecipeStatBox';
@@ -26,11 +29,15 @@ import ActionIcon from '../../Sigils/ActionIcon/ActionIcon';
 
 export default function RecipeDetail () {
     const { id } = useParams();
+    const { isLoggedIn } = useAuth();
 
-    const [ loading, setLoading ] = useState(true);
-    const [ item, setItem ] = useState(null);
+    const { data, loading } = useFetchJson(
+        id ? `/aether/scry.php?table=recipes&id=${ id }` : null,
+        'Failed to load recipe data.'
+    );
+    const item = useMemo(() => data ? parseRecipeRecord(data) : null, [data]);
+
     const [ isBookmarked, setIsBookmarked ] = useState(false);
-
     const [
         ingredientMultiplier,
         setIngredientMultiplier
@@ -38,75 +45,13 @@ export default function RecipeDetail () {
 
     useEffect(() => {
         let isMounted = true;
-
-        const fetchData = async () => {
-            setLoading(true);
-
-            try {
-                const [ favStatus, recipeRes ] = await Promise.all([
-                    getFavoriteById(id).catch(() => false),
-                    fetch(`/aether/scry.php?table=recipes&id=${ id }`)
-                ]);
-
-                if (!recipeRes.ok) {
-                    throw new Error('Network response was not ok');
-                }
-
-                const data = await recipeRes.json();
-
+        getFavoriteById(id)
+            .then(favorite => {
                 if (isMounted) {
-                    if (favStatus) {
-                        setIsBookmarked(true);
-                    }
-
-                    if (data && !data.error) {
-                        [ 'ingredients', 'method', 'notes' ].forEach(field => {
-                            if (typeof data[field] === 'string') {
-                                try {
-                                    data[field] = JSON.parse(data[field]);
-                                } catch {
-                                    data[field] = [];
-                                }
-                            }
-                        });
-
-                        setItem(data);
-
-                        if (!data.image_filename) {
-                            setLoading(false);
-                            return;
-                        }
-
-                        const img = new window.Image();
-                        img.src = `/data/recipeImages/${ data.image_filename }`;
-                        img.onload = () => {
-                            if (isMounted) {
-                                setLoading(false);
-                            }
-                        };
-                        img.onerror = () => {
-                            if (isMounted) {
-                                setLoading(false);
-                            }
-                        };
-
-                    } else {
-                        setLoading(false);
-                    }
+                    setIsBookmarked(Boolean(favorite));
                 }
-            } catch (err) {
-                if (isMounted) {
-                    notify.error('Error!', 'Failed to load recipe data.');
-                    console.error("Fetch error:", err);
-                    setLoading(false);
-                }
-            }
-        };
-
-        if (id) {
-            fetchData();
-        }
-
+            })
+            .catch(() => null);
         return () => {
             isMounted = false;
         };
@@ -152,18 +97,7 @@ export default function RecipeDetail () {
 
     return (
         <>
-            <LoadingOverlay
-                visible={ loading }
-                zIndex={ 1000 }
-                overlayProps={ { radius: "sm", blur: 1 } }
-                loaderProps={
-                    { size: 200, color: Colours.accent.primary, type: 'oval' }
-                }
-                style={
-                    { flex: 1, display: 'flex',
-                        flexDirection: 'column', minHeight: 0 }
-                }
-            />
+            <PageLoader visible={ loading } />
             <ScrollArea
                 style={
                     {
@@ -197,23 +131,34 @@ export default function RecipeDetail () {
                                             defaultValue={ item.rating }
                                             readOnly
                                         />
-                                        <ActionIcon
-                                            variant="filled"
-                                            id={ id }
-                                            onClick={ handleBookmarkToggle }
-                                            radius="xl"
-                                            style={ { zIndex: 1 } }
-                                            icon={
-                                                isBookmarked
-                                                    ? "IconBookmarkFilled"
-                                                    : "IconBookmark"
-                                            }
-                                        />
+                                        <Group gap="xs">
+                                            { isLoggedIn && (
+                                                <ActionIcon
+                                                    component={ Link }
+                                                    to={ `/recipes/${ id }/edit` }
+                                                    radius="xl"
+                                                    icon="IconPencil"
+                                                    aria-label="Edit recipe"
+                                                />
+                                            ) }
+                                            <ActionIcon
+                                                variant="filled"
+                                                id={ id }
+                                                onClick={ handleBookmarkToggle }
+                                                radius="xl"
+                                                style={ { zIndex: 1 } }
+                                                icon={
+                                                    isBookmarked
+                                                        ? "IconBookmarkFilled"
+                                                        : "IconBookmark"
+                                                }
+                                            />
+                                        </Group>
                                     </Group>
                                     <SimpleGrid
                                         cols={ 4 }
                                         style={ {
-                                            backgroundColor: "#F4F4F4",
+                                            backgroundColor: Colours.surface,
                                             borderRadius: Border.radius.md,
                                             padding: Spacing.md
                                         } }
@@ -258,12 +203,9 @@ export default function RecipeDetail () {
                                                 Serves
                                             </Text>
                                             <Text fw={ 500 } ta="center">
-                                                { item.serves === 0
+                                                { item.serves > 0
                                                     ? item.serves
-                                                    : <Icon
-                                                        icon="IconInfinityOff"
-                                                        size="lg"
-                                                    /> }
+                                                    : <Icon icon="IconInfinityOff" size="lg" /> }
                                             </Text>
                                         </div>
 
@@ -296,7 +238,7 @@ export default function RecipeDetail () {
                                         }
                                     >
                                         <Image
-                                            src={ `/data/recipeImages/${ item.image_filename }` }
+                                            src={ recipeImageUrl(item.image_filename) }
                                             w="100%"
                                             h="100%"
                                             fit="cover"
@@ -425,9 +367,7 @@ export default function RecipeDetail () {
                             </Accordion.Control>
                             <Accordion.Panel>
                                 <Stack gap="lg">
-                                    { item.method && Array.isArray(
-                                        item.method
-                                    ) && item.method.map(
+                                    { item.method.map(
                                         (step, index) => (
                                             <NumberedStep
                                                 key={ index }
@@ -440,7 +380,7 @@ export default function RecipeDetail () {
                             </Accordion.Panel>
                         </Accordion.Item>
 
-                        { item?.notes?.length > 0 && (
+                        { item.notes.length > 0 && (
                             <Accordion.Item value="notes">
                                 <Accordion.Control
                                     icon={

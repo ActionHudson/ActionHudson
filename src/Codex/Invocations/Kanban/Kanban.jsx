@@ -75,7 +75,9 @@ export default function Kanban () {
     };
 
     const handleAdd = () => {
-        if (!newTask.title.trim()) { return; }
+        if (!newTask.title.trim()) {
+            return;
+        }
         const task = {
             ...newTask,
             id: Date.now().toString()

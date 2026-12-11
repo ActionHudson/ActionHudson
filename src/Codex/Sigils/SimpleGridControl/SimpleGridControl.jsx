@@ -1,6 +1,7 @@
 import { Avatar, Box, Popover, Stack } from "@mantine/core";
 import PropTypes from "prop-types";
 
+import { Colours } from "../../ArcaneThreads/Colours";
 import Icon from "../../Runes/Icon/Icon";
 
 export default function SimpleGridControl ({
@@ -33,7 +34,7 @@ export default function SimpleGridControl ({
                         <Icon
                             icon={ gridConfig[activeCol]?.icon }
                             size="xxl"
-                            color="#DF6D9C"
+                            color={ Colours.accent.primarySoft }
                         />
                     </Avatar>
                 </Box>
@@ -62,7 +63,7 @@ export default function SimpleGridControl ({
                                 borderRadius: '50%'
                             } }
                         >
-                            <Avatar color="#E072A4" radius="xl" size={ 45 }>
+                            <Avatar color={ Colours.accent.primarySofter } radius="xl" size={ 45 }>
                                 <Icon icon={ config.icon } size="xl" />
                             </Avatar>
                         </Box>

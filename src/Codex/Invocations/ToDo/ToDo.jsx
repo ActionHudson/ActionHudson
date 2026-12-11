@@ -3,19 +3,13 @@ import {
 } from '@mantine/core';
 
 import { Colours } from '../../ArcaneThreads/Colours';
+import Page from '../../Grimoires/Page/Page';
 import Icon from '../../Runes/Icon/Icon';
 
 export default function ToDo () {
 
     return (
-        <Stack style={ {
-            backgroundColor: Colours.secondary,
-            padding: '1rem',
-            borderRadius: '0.5rem',
-            height: '100%',
-            display: 'flex',
-            flexDirection: 'column'
-        } }>
+        <Page>
             <Timeline active={ 4 } bulletSize={ 24 } lineWidth={ 2 } color={ Colours.status.success }>
                 <Timeline.Item
                     bullet={
@@ -109,6 +103,6 @@ export default function ToDo () {
                     </Stack>
                 </Timeline.Item>
             </Timeline>
-        </Stack>
+        </Page>
     );
 }

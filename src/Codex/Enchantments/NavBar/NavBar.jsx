@@ -1,4 +1,4 @@
-import { ActionIcon, Group, Menu, Stack, ThemeIcon, UnstyledButton } from '@mantine/core';
+import { Group, Menu, Stack, ThemeIcon, UnstyledButton } from '@mantine/core';
 import { modals } from '@mantine/modals';
 import PropTypes from 'prop-types';
 import { useState } from 'react';
@@ -12,6 +12,123 @@ import { Modal } from '../../Runes/Modal/Modal';
 import SimpleGrid from '../../Runes/SimpleGrid/SimpleGrid';
 import Text from '../../Runes/Text/Text';
 import NavItem from '../../Sigils/NavItem/NavItem';
+
+function NavOption ({ opt, onSelect }) {
+    const [ isHovered, setIsHovered ] = useState(false);
+
+    return (
+        <UnstyledButton
+            onMouseEnter={ () => setIsHovered(true) }
+            onMouseLeave={ () => setIsHovered(false) }
+            onClick={ () => onSelect(opt.link) }
+            style={ {
+                display: 'flex',
+                alignItems: 'center',
+                gap: '12px',
+                padding: '16px',
+                width: '100%',
+                border: `${ Border.size.lg } ` +
+        `${ Border.type.solid } ${
+            isHovered
+                ? Colours.accent.primary
+                : `color-mix(in srgb, ${ Colours.border } 50%, transparent)`
+        }`,
+                borderRadius: Border.radius.lg,
+                cursor: 'pointer'
+            } }
+        >
+            <Group wrap="nowrap" style={ { width: '100%' } }>
+                { opt.icon && (
+                    <ThemeIcon
+                        variant="light"
+                        color={
+                            isHovered
+                                ? Colours.accent.primary
+                                : Colours.disabled
+                        }
+                        size="xl"
+                        radius="md"
+                    >
+                        <Icon
+                            icon={ opt.icon }
+                            size="lg"
+                            stroke={ 2 }
+                            style={ {
+                                color: isHovered
+                                    ? Colours.accent.primary
+                                    : Colours.primary
+                            } }
+                        />
+                    </ThemeIcon>
+                ) }
+
+                <Stack gap="xs" style={ { flex: 1 } }>
+                    <Text
+                        style={ {
+                            fontWeight: 500
+                        } }
+                    >
+                        { opt.title }
+                    </Text>
+                    <Text
+                        size="sm"
+                        disabled={ true }
+                    >
+                        { opt.text }
+                    </Text>
+                </Stack>
+
+                <Icon
+                    icon="IconChevronRight"
+                    size="lg"
+                    stroke={ 2 }
+                    style={ {
+                        color: isHovered
+                            ? Colours.accent.primary
+                            : Colours.disabled
+                    } }
+                />
+            </Group>
+        </UnstyledButton>
+    );
+}
+
+NavOption.propTypes = {
+    opt: PropTypes.shape({
+        title: PropTypes.string.isRequired,
+        text: PropTypes.string.isRequired,
+        link: PropTypes.string.isRequired,
+        icon: PropTypes.string
+    }).isRequired,
+    onSelect: PropTypes.func.isRequired
+};
+
+function AuthLabel ({ isLoggedIn }) {
+    return (
+        <div
+            style={ {
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '8px'
+            } }
+        >
+            <Icon
+                icon={ isLoggedIn ? "IconLogout" : "IconLogin" }
+                size="xl"
+                style={ { color: Colours.primary } }
+            />
+            <Text size="sm" style={ { color: Colours.primary } }>
+                { isLoggedIn ? "Sign Out" : "Sign In" }
+            </Text>
+        </div>
+    );
+}
+
+AuthLabel.propTypes = {
+    isLoggedIn: PropTypes.bool.isRequired
+};
 
 export default function NavBar ({ navlinks }) {
     const navigate = useNavigate();
@@ -50,89 +167,6 @@ export default function NavBar ({ navlinks }) {
         }
     };
 
-    const NavOption = ({ opt }) => {
-        const [ isHovered, setIsHovered ] = useState(false);
-
-        return (
-            <UnstyledButton
-                onMouseEnter={ () => setIsHovered(true) }
-                onMouseLeave={ () => setIsHovered(false) }
-                onClick={ () => {
-                    navigate(opt.link);
-                    modals.closeAll();
-                } }
-                style={ {
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '12px',
-                    padding: '16px',
-                    width: '100%',
-                    border: `${ Border.size.lg } ` +
-            `${ Border.type.solid } ${
-                isHovered
-                    ? Colours.accent.primary
-                    : `color-mix(in srgb, ${ Colours.border } 50%, transparent)`
-            }`,
-                    borderRadius: Border.radius.lg,
-                    cursor: 'pointer'
-                } }
-            >
-                <Group wrap="nowrap" style={ { width: '100%' } }>
-                    { opt.icon && (
-                        <ThemeIcon
-                            variant="light"
-                            color={
-                                isHovered
-                                    ? Colours.accent.primary
-                                    : Colours.disabled
-                            }
-                            size="xl"
-                            radius="md"
-                        >
-                            <Icon
-                                icon={ opt.icon }
-                                size="lg"
-                                stroke={ 2 }
-                                style={ {
-                                    color: isHovered
-                                        ? Colours.accent.primary
-                                        : Colours.primary
-                                } }
-                            />
-                        </ThemeIcon>
-                    ) }
-
-                    <Stack gap="xs" style={ { flex: 1 } }>
-                        <Text
-                            style={ {
-                                fontWeight: 500
-                            } }
-                        >
-                            { opt.title }
-                        </Text>
-                        <Text
-                            size="sm"
-                            disabled={ true }
-                        >
-                            { opt.text }
-                        </Text>
-                    </Stack>
-
-                    <Icon
-                        icon="IconChevronRight"
-                        size="lg"
-                        stroke={ 2 }
-                        style={ {
-                            color: isHovered
-                                ? Colours.accent.primary
-                                : Colours.disabled
-                        } }
-                    />
-                </Group>
-            </UnstyledButton>
-        );
-    };
-
     const openNavModal = modalConfig => {
         Modal({
             title: modalConfig.title,
@@ -157,6 +191,10 @@ export default function NavBar ({ navlinks }) {
                             <NavOption
                                 key={ i }
                                 opt={ opt }
+                                onSelect={ link => {
+                                    navigate(link);
+                                    modals.closeAll();
+                                } }
                             />
                         )) }
                     </SimpleGrid>
@@ -198,27 +236,7 @@ export default function NavBar ({ navlinks }) {
                     } }
                     onClick={ handleAuthClick }
                 >
-                    <div
-                        style={ {
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            justifyContent: 'center',
-                            gap: '8px'
-                        } }
-                    >
-                        <Icon
-                            icon={ isLoggedIn ? "IconLogout" : "IconLogin" }
-                            size="xl"
-                            style={ { color: Colours.primary } }
-                        />
-                        <Text
-                            size="sm"
-                            style={ { color: Colours.primary } }
-                        >
-                            { isLoggedIn ? "Sign Out" : "Sign In" }
-                        </Text>
-                    </div>
+                    <AuthLabel isLoggedIn={ isLoggedIn } />
                 </UnstyledButton>
             ) }
 

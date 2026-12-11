@@ -2,13 +2,18 @@ export const Colours = {
     primary: "#0f1a20",
     secondary: "#ffffff",
     background: "#e4e4e4",
+    surface: "#f4f4f4",
     disabled: "#868e96",
     border: "#C4C4C4",
     accent: {
         primary: "#ff6b9d",
         secondary: "#f18f01",
         primaryDarker: "#D7467B",
-        secondaryDarker: "#D07D01"
+        secondaryDarker: "#D07D01",
+        primaryTint: "#ffe9f0",
+        primaryTintStrong: "#ffd0df",
+        primarySoft: "#DF6D9C",
+        primarySofter: "#E072A4"
     },
     status: {
         success: "#27B635",
@@ -37,4 +42,11 @@ export const Class_Colours = {
 export const Faction_Colours = {
     Alliance: '#162C57',
     Horde: '#8C1616'
+};
+
+export const Planting_Colours = {
+    SAH: '#a4d13a',
+    SO: '#eee296',
+    HAR: '#eb9911',
+    none: '#eee'
 };

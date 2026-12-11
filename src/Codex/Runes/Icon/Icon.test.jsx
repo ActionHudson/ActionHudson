@@ -3,13 +3,15 @@ import { describe, expect, it, vi } from "vitest";
 
 import Icon from "./Icon";
 
-vi.mock("@tabler/icons-react", () => ({
-    IconMoodPuzzled: ({ size, stroke, ...props }) => (
-        <svg data-testid="mock-icon-default" data-size={ size } data-stroke={ stroke } { ...props } />
-    ),
-    IconStar: ({ size, stroke, ...props }) => (
-        <svg data-testid="mock-icon-star" data-size={ size } data-stroke={ stroke } { ...props } />
-    )
+vi.mock("./icons", () => ({
+    icons: {
+        IconMoodPuzzled: ({ size, stroke, ...props }) => (
+            <svg data-testid="mock-icon-default" data-size={ size } data-stroke={ stroke } { ...props } />
+        ),
+        IconStar: ({ size, stroke, ...props }) => (
+            <svg data-testid="mock-icon-star" data-size={ size } data-stroke={ stroke } { ...props } />
+        )
+    }
 }));
 
 vi.mock("../../ArcaneThreads/Sizes", () => ({

@@ -22,16 +22,12 @@ export const Nav = [
         icon: "IconTopologyComplex",
         label: "AetherEditor",
         path: "/aethereditor",
-        role: "admin",
         visibleTo: ["admin"]
-
-        // disabled: true
     },
     {
         icon: "IconListCheck",
         label: "Devs To Do",
         path: "/todo",
-        role: "admin",
         visibleTo: ["admin"]
     },
     {
@@ -40,7 +36,6 @@ export const Nav = [
         path: "/settings"
     },
     {
-
         icon: "Custom",
         customIcon: "WowIcon.svg",
         label: "WoW",

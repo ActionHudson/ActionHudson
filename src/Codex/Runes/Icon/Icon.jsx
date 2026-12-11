@@ -1,7 +1,8 @@
-import * as TablerIcons from '@tabler/icons-react';
 import PropTypes from 'prop-types';
 
 import { FontSize } from '../../ArcaneThreads/Sizes';
+
+import { icons } from './icons';
 
 /**
  * Dynamically renders a Tabler Icon based on the provided exact export name,
@@ -10,7 +11,7 @@ import { FontSize } from '../../ArcaneThreads/Sizes';
  * <Icon icon="IconHome" size="lg" stroke={2} color="blue" />
  * <Icon icon="Custom" customIcon="/icons/my-icon.png" size="lg" />
  * @param {Object} props
- * @param {string} [props.icon="IconMoodPuzzled"] The exact export name of the Tabler Icon, or "Custom".
+ * @param {string} [props.icon="IconMoodPuzzled"] A Tabler icon name listed in icons.js, or "Custom".
  * @param {string} [props.customIcon] The path to the custom icon image (used when icon is "Custom").
  * @param {number} [props.stroke=1.5] The stroke width of the icon.
  * @param {string} [props.size="md"] The size of the icon, mapped to the FontSize design tokens.
@@ -33,10 +34,10 @@ export default function Icon ({
             );
         }
 
-        const IconComponent = TablerIcons[icon];
+        const IconComponent = icons[icon];
 
         if (!IconComponent) {
-            const FallbackIcon = TablerIcons.IconMoodPuzzled;
+            const FallbackIcon = icons.IconMoodPuzzled;
             return (
                 <FallbackIcon
                     size={ FontSize[size] }

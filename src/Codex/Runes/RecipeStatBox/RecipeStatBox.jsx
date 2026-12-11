@@ -1,13 +1,14 @@
 import { Text } from '@mantine/core';
 import PropTypes from 'prop-types';
 
+import { Colours } from '../../ArcaneThreads/Colours';
 import { Border, Spacing } from '../../ArcaneThreads/Sizes';
 
 export function RecipeStatBox ({ label, value }) {
     return (
         <div style={
             {
-                backgroundColor: "#F4F4F4",
+                backgroundColor: Colours.surface,
                 borderRadius: Border.radius.md,
                 padding: Spacing.sm,
                 paddingTop: Spacing.md

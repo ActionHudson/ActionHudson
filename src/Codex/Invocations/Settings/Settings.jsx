@@ -12,7 +12,7 @@ export default function Settings () {
         try {
             await clearAllFavorites();
             notify.success('Favorites Cleared', 'All saved recipes have been removed successfully.');
-        } catch (err) {
+        } catch {
             notify.error('Action Failed', 'There was an error clearing the database.');
         }
     };
