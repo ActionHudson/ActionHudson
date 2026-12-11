@@ -3,9 +3,13 @@ import {
     Progress, Rating, Select, Slider, Stack, TextInput
 } from '@mantine/core';
 import { useForm } from '@mantine/form';
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 
-import { responseError, uploadRecipeImage } from '../../../Helpers/recipeImage';
+import { saveRecipe } from '../../../Helpers/recipeImage';
+import {
+    buildRecipeData, firstStepWithErrors, NUTRITION_FIELDS, RECIPE_TYPES,
+    validateRecipe, validateRecipeStep
+} from '../../../Helpers/recipeValidation';
 import { Colours } from '../../ArcaneThreads/Colours';
 import { notify } from '../../ArcaneThreads/Notify';
 import Icon from '../../Runes/Icon/Icon';
@@ -27,17 +31,6 @@ const errorInputStyles = {
 
 const gradientProps = { from: '#FF6B9D', to: '#D7467B', deg: 45 };
 
-const NUTRITION_FIELDS = [
-    { name: 'kcal', label: 'KCAL', allowDecimal: false },
-    { name: 'fat', label: 'Fat (g)', allowDecimal: true },
-    { name: 'saturates', label: 'Saturated Fat (g)', allowDecimal: true },
-    { name: 'carbs', label: 'Carbs (g)', allowDecimal: true },
-    { name: 'sugars', label: 'Sugars (g)', allowDecimal: true },
-    { name: 'fibre', label: 'Fibre (g)', allowDecimal: true },
-    { name: 'protein', label: 'Protein (g)', allowDecimal: true },
-    { name: 'salt', label: 'Salt (g)', allowDecimal: true }
-];
-
 export default function RecipeAdd () {
     const [ step, setStep ] = useState(0);
     const [ submitting, setSubmitting ] = useState(false);
@@ -49,107 +42,38 @@ export default function RecipeAdd () {
             kcal: 0, fat: 0, saturates: 0, carbs: 0, sugars: 0, fibre: 0, protein: 0, salt: 0,
             ingredients: '', method: '', notes: ''
         },
-        validate: values => {
-            if (step === 0) {
-                return {
-                    recipeName: !values.recipeName.trim() ? true : null,
-                    recipeType: !values.recipeType ? true : null
-                };
-            }
-            if (step === 1) {
-                const errors = {};
-                const keys = [ 'kcal', 'fat', 'saturates', 'carbs', 'sugars', 'fibre', 'protein', 'salt' ];
-                keys.forEach(key => {
-                    if (typeof values[key] !== 'number') {
-                        errors[key] = true;
-                    }
-                });
-                return errors;
-            }
-            if (step === 2) {
-                return {
-                    ingredients: !values.ingredients.trim() ? true : null
-                };
-            }
-            if (step === 3) {
-                return { method: !values.method.trim() ? true : null };
-            }
-            if (step === 5) {
-                if (values.notes.trim() !== '') {
-                    try {
-                        JSON.parse(values.notes);
-                    } catch {
-                        return { notes: true };
-                    }
-                }
-            }
-            return {};
-        }
+
+        // Submit checks every step; Next checks only the current one.
+        validate: values => validateRecipe(values)
     });
 
     const nextStep = () => {
-        if (!form.validate().hasErrors) {
+        const errors = validateRecipeStep(step, form.values);
+        form.setErrors(errors);
+        if (Object.keys(errors).length === 0) {
             setStep(current => Math.min(current + 1, 5));
         }
     };
 
-    const prevStep = () => setStep(current => Math.max(current - 1, 0));
+    const prevStep = () => {
+        form.clearErrors();
+        setStep(current => Math.max(current - 1, 0));
+    };
+
+    const handleInvalid = errors => {
+        const target = firstStepWithErrors(errors);
+        if (target !== null) {
+            setStep(target);
+        }
+        notify.error('Please fix the highlighted fields', Object.values(errors)[0]);
+    };
 
     const handleSubmit = async values => {
         setSubmitting(true);
         try {
-            // Upload the image first so a failed upload doesn't leave a recipe without it.
-            const imageFilename = imageFile
-                ? await uploadRecipeImage(imageFile, values.recipeName)
-                : null;
-
-            const mappedData = {
-                recipe_name: values.recipeName,
-                recipe_type: values.recipeType,
-                source: values.source,
-                serves: values.serves,
-                prep_time: values.prepTime,
-                cook_time: values.cookTime,
-                kcal: values.kcal,
-                fat: values.fat,
-                saturates: values.saturates,
-                carbs: values.carbs,
-                sugars: values.sugars,
-                fibre: values.fibre,
-                protein: values.protein,
-                salt: values.salt,
-                rating: values.rating,
-                image_filename: imageFilename
-            };
-
-            [ 'ingredients', 'method', 'notes' ].forEach(key => {
-                if (values[key] && values[key].trim() !== '') {
-                    mappedData[key] = JSON.parse(values[key]);
-                } else {
-                    mappedData[key] = [];
-                }
-            });
-
-            const payload = {
-                table: 'recipes',
-                data: mappedData
-            };
-
-            const res = await fetch('/aether/inscribe.php?table=recipes', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            });
-
-            if (!res.ok) {
-                throw new Error(await responseError(res));
-            }
-
-            const result = await res.json();
-
-            if (result.error) {
-                throw new Error(result.error);
-            }
+            // Recipe and image go up together: the server keeps the image
+            // only if the recipe is saved.
+            await saveRecipe(buildRecipeData(values), imageFile);
 
             notify.success('Recipe added successfully!');
             form.reset();
@@ -162,15 +86,16 @@ export default function RecipeAdd () {
         }
     };
 
-    const progressValues = useMemo(() => [ 0, 1, 2, 3, 4, 5 ].map(index => {
+    const stepValid = Object.keys(validateRecipeStep(step, form.values)).length === 0;
+    const progressValues = [ 0, 1, 2, 3, 4, 5 ].map(index => {
         if (step > index) {
             return 100;
         }
         if (step < index) {
             return 0;
         }
-        return form.isValid() ? 100 : 50;
-    }), [ step, form ]);
+        return stepValid ? 100 : 50;
+    });
 
     return (
         <Stack style={ {
@@ -184,7 +109,7 @@ export default function RecipeAdd () {
         } }>
             <ScrollArea>
                 <Box style={ { flex: 1 } }>
-                    <form onSubmit={ form.onSubmit(handleSubmit) }>
+                    <form onSubmit={ form.onSubmit(handleSubmit, handleInvalid) }>
                         { step === 0 && (
                             <Fieldset legend="Basic Information" disabled={ submitting }>
                                 <Stack gap="xs">
@@ -204,12 +129,7 @@ export default function RecipeAdd () {
                                         <Select
                                             label="Meal Type"
                                             placeholder="Pick one"
-                                            data={ [
-                                                { value: 'breakfast', label: 'Breakfast' },
-                                                { value: 'lunch', label: 'Lunch' },
-                                                { value: 'dinner', label: 'Dinner' },
-                                                { value: 'other', label: 'Other' }
-                                            ] }
+                                            data={ RECIPE_TYPES }
                                             { ...form.getInputProps('recipeType') }
                                             styles={ form.errors.recipeType ? errorInputStyles : { input: { textTransform: 'capitalize' } } }
                                             withAlignedLabels

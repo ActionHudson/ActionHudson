@@ -46,15 +46,17 @@ export async function prepareRecipeImage (file) {
     return new File([blob], `${ baseName }.${ ext }`, { type: blob.type });
 }
 
-// Uploads the image and returns the filename the server saved it as.
-export async function uploadRecipeImage (file, recipeName) {
-    const prepared = await prepareRecipeImage(file);
-
+// Saves a recipe, and its new image if one is given, in one request. The
+// server keeps the image only if the recipe saves. Pass data.id to update.
+// Returns { id, image_filename }.
+export async function saveRecipe (data, imageFile = null) {
     const body = new FormData();
-    body.append('image', prepared);
-    body.append('name', recipeName || 'recipe');
+    body.append('recipe', JSON.stringify(data));
+    if (imageFile) {
+        body.append('image', await prepareRecipeImage(imageFile));
+    }
 
-    const res = await fetch('/aether/upload_image.php', {
+    const res = await fetch('/aether/save_recipe.php', {
         method: 'POST',
         credentials: 'same-origin',
         body
@@ -67,22 +69,9 @@ export async function uploadRecipeImage (file, recipeName) {
         // The server did not send JSON.
     }
 
-    if (!res.ok || !result?.filename) {
-        throw new Error(result?.error || `Image upload failed (status ${ res.status })`);
+    if (!res.ok || !result?.success) {
+        throw new Error(result?.error || `Save failed (status ${ res.status })`);
     }
 
-    return result.filename;
-}
-
-// Reads a JSON error message from a failed response, if there is one.
-export async function responseError (res) {
-    try {
-        const data = await res.json();
-        if (data?.error) {
-            return data.error;
-        }
-    } catch {
-        // Not JSON.
-    }
-    return `Status: ${ res.status }`;
+    return result;
 }

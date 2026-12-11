@@ -1,21 +1,23 @@
 import { Buffer } from "node:buffer";
 import { randomBytes } from "node:crypto";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, unlink, writeFile } from "node:fs/promises";
 import nodePath from "node:path";
 
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
-// Dev-only stand-in for aether/upload_image.php: json-server cannot take file
-// uploads, so this saves the image to public/data/recipeImages instead.
-const devRecipeImageUpload = () => ({
-    name: "dev-recipe-image-upload",
+// Dev-only stand-in for aether/save_recipe.php: json-server cannot take file
+// uploads, so this saves the image to public/data/recipeImages and the recipe
+// to json-server, and deletes the image again if the recipe save fails.
+// It does not repeat the server's input checks.
+const devSaveRecipe = () => ({
+    name: "dev-save-recipe",
     apply: "serve",
     configureServer (server) {
         const types = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
         const dir = nodePath.resolve(server.config.root, "public/data/recipeImages");
 
-        server.middlewares.use("/aether/upload_image.php", async (req, res) => {
+        server.middlewares.use("/aether/save_recipe.php", async (req, res) => {
             const send = (status, body) => {
                 res.statusCode = status;
                 res.setHeader("Content-Type", "application/json");
@@ -26,6 +28,7 @@ const devRecipeImageUpload = () => ({
                 return send(405, { error: "Method not allowed" });
             }
 
+            let imagePath = null;
             try {
                 const chunks = [];
                 for await (const chunk of req) {
@@ -37,26 +40,43 @@ const devRecipeImageUpload = () => ({
                     body: Buffer.concat(chunks)
                 }).formData();
 
+                const { id, ...recipe } = JSON.parse(String(form.get("recipe") ?? "null")) ?? {};
+                const isUpdate = id !== undefined && id !== null && id !== "";
+
                 const file = form.get("image");
-                if (!file || typeof file === "string") {
-                    return send(400, { error: "No image was sent" });
-                }
-                if (file.size > 5 * 1024 * 1024) {
-                    return send(413, { error: "Image must be 5 MB or smaller" });
-                }
-                const ext = types[file.type];
-                if (!ext) {
-                    return send(415, { error: "Only JPEG, PNG or WebP images are allowed" });
+                if (file && typeof file !== "string") {
+                    if (file.size > 5 * 1024 * 1024) {
+                        return send(413, { error: "Image must be 5 MB or smaller" });
+                    }
+                    const ext = types[file.type];
+                    if (!ext) {
+                        return send(415, { error: "Only JPEG, PNG or WebP images are allowed" });
+                    }
+                    const slug = String(recipe.recipe_name ?? "recipe")
+                        .replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase().slice(0, 40) || "recipe";
+                    recipe.image_filename = `${ slug }-${ randomBytes(4).toString("hex") }.${ ext }`;
+                    imagePath = nodePath.join(dir, recipe.image_filename);
+                    await mkdir(dir, { recursive: true });
+                    await writeFile(imagePath, Buffer.from(await file.arrayBuffer()));
                 }
 
-                const slug = String(form.get("name") ?? "recipe")
-                    .replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase().slice(0, 40) || "recipe";
-                const filename = `${ slug }-${ randomBytes(4).toString("hex") }.${ ext }`;
-
-                await mkdir(dir, { recursive: true });
-                await writeFile(nodePath.join(dir, filename), Buffer.from(await file.arrayBuffer()));
-                return send(200, { success: true, filename });
+                const dbRes = await fetch(
+                    `http://localhost:5000/recipes${ isUpdate ? `/${ id }` : "" }`,
+                    {
+                        method: isUpdate ? "PATCH" : "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify(recipe)
+                    }
+                );
+                if (!dbRes.ok) {
+                    throw new Error(`Mock database returned ${ dbRes.status }`);
+                }
+                const saved = await dbRes.json();
+                return send(200, { success: true, id: saved.id, image_filename: saved.image_filename ?? null });
             } catch (err) {
+                if (imagePath) {
+                    await unlink(imagePath).catch(() => null);
+                }
                 return send(500, { error: err.message });
             }
         });
@@ -64,7 +84,7 @@ const devRecipeImageUpload = () => ({
 });
 
 export default defineConfig({
-    plugins: [ react(), devRecipeImageUpload() ],
+    plugins: [ react(), devSaveRecipe() ],
     publicDir: 'public',
     base: "/",
     server: {
