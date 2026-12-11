@@ -1,59 +1,30 @@
 <?php
-header("Access-Control-Allow-Origin: *");
 header("Content-Type: application/json; charset=UTF-8");
 
-$config = require(__DIR__ . '/../config.php');
+require __DIR__ . '/ward.php';
 
-if (!is_array($config)) {
-    http_response_code(500);
-    echo json_encode(["error" => "Configuration structure is invalid"]);
-    exit;
-}
-
-$allowedTables = ['recipes', 'references', 'plants', 'wow_characters'];
 $table = $_GET['table'] ?? '';
 $id = $_GET['id'] ?? null;
-
-if (!in_array($table, $allowedTables)) {
-    http_response_code(400);
-    echo json_encode(["error" => "Access denied or table does not exist"]);
-    exit;
-}
+ward_require_table($table);
 
 try {
-    $host = $config['host'] ?? '';
-    $db   = $config['database'] ?? '';
-    $user = $config['username'] ?? '';
-    $pass = $config['password'] ?? '';
+    $pdo = ward_pdo();
 
-    $dsn = "mysql:host=$host;dbname=$db;charset=utf8mb4";
+    if ($id === null || $id === '') {
+        $stmt = $pdo->query("SELECT * FROM `$table`");
+        echo json_encode($stmt->fetchAll());
+        exit;
+    }
 
-    $options = [
-        PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-        PDO::ATTR_EMULATE_PREPARES   => false,
-    ];
+    $stmt = $pdo->prepare("SELECT * FROM `$table` WHERE id = ?");
+    $stmt->execute([$id]);
+    $result = $stmt->fetch();
 
-    $pdo = new PDO($dsn, $user, $pass, $options);
-
-    if ($id !== null && $id !== '') {
-        $stmt = $pdo->prepare("SELECT * FROM `$table` WHERE id = ?");
-        $stmt->execute([$id]);
-        $result = $stmt->fetch();
-
-        if (!$result) {
-            http_response_code(404);
-            echo json_encode(["error" => "Record not found"]);
-            exit;
-        }
-    } else {
-        $stmt = $pdo->prepare("SELECT * FROM `$table`");
-        $stmt->execute();
-        $result = $stmt->fetchAll();
+    if (!$result) {
+        ward_fail(404, "Record not found");
     }
 
     echo json_encode($result);
-} catch (PDOException $e) {
-    http_response_code(500);
-    echo json_encode(["error" => "Server connection error"]);
+} catch (Throwable $e) {
+    ward_server_error($e);
 }

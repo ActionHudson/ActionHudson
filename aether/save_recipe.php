@@ -1,15 +1,4 @@
 <?php
-// Add or update a recipe, with an optional new image, in one request.
-// The image is only kept if the database save succeeds.
-//
-// Request: multipart/form-data
-//   recipe  JSON object of recipe columns. Include "id" to update that recipe.
-//           On update, "image_filename" (string or null) keeps or clears the
-//           saved image when no new image is sent.
-//   image   optional JPEG, PNG or WebP file, up to 5 MB
-// Response: { "success": true, "id": ..., "image_filename": ... }
-//
-// Every check here matches src/Helpers/recipeValidation.js.
 header("Content-Type: application/json; charset=UTF-8");
 
 require __DIR__ . '/ward.php';
@@ -129,7 +118,6 @@ function recipe_ingredients($value): array
     return $list;
 }
 
-// Checks the recipe and returns only the columns this endpoint writes.
 function recipe_clean(array $in): array
 {
     $type = $in['recipe_type'] ?? null;
@@ -156,7 +144,6 @@ function recipe_clean(array $in): array
     return $data;
 }
 
-// An existing filename kept on update: a plain file name with an image extension.
 function recipe_existing_filename($value): ?string
 {
     if ($value === null || $value === '') {
@@ -169,7 +156,6 @@ function recipe_existing_filename($value): ?string
     return $value;
 }
 
-// Checks an uploaded image and returns its file extension.
 function recipe_check_image(array $file): string
 {
     if (is_array($file['error'])) {
@@ -191,7 +177,7 @@ function recipe_check_image(array $file): string
         ward_fail(400, "Invalid upload");
     }
 
-    // Trust the file's contents, never the name or type the browser sent.
+    // Check the contents, not the name or type the browser sent.
     $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
     if (!isset(IMAGE_TYPES[$mime])) {
         ward_fail(415, "Only JPEG, PNG or WebP images are allowed");
@@ -209,15 +195,14 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 ward_same_origin();
 
-// A body larger than post_max_size arrives with $_POST and $_FILES empty.
 if (empty($_POST) && empty($_FILES) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
     ward_fail(413, "Request is too large for the server");
 }
 
 try {
     $pdo = ward_pdo();
-} catch (PDOException $e) {
-    ward_fail(500, "Server connection error");
+} catch (Throwable $e) {
+    ward_server_error($e);
 }
 ward_require_user($pdo);
 
@@ -232,7 +217,6 @@ if ($isUpdate && (!is_numeric($id) || (int) $id < 1)) {
     ward_fail(400, "Invalid recipe id");
 }
 
-// Check everything before touching the database or the image folder.
 $data = recipe_clean($recipeIn);
 $imageFile = isset($_FILES['image']) && $_FILES['image']['error'] !== UPLOAD_ERR_NO_FILE ? $_FILES['image'] : null;
 $imageExt = $imageFile ? recipe_check_image($imageFile) : null;
@@ -276,10 +260,10 @@ try {
     // Store the image last, while the database change can still be undone.
     if ($imagePath !== null) {
         if (!is_dir($imageDir) && !mkdir($imageDir, 0755, true)) {
-            throw new RuntimeException("Image folder is missing and could not be created");
+            throw new WardException("Image folder is missing and could not be created");
         }
         if (!move_uploaded_file($imageFile['tmp_name'], $imagePath)) {
-            throw new RuntimeException("Could not save the image");
+            throw new WardException("Could not save the image");
         }
         $imageMoved = true;
         @chmod($imagePath, 0644);
@@ -299,6 +283,5 @@ try {
     if ($imageMoved && $imagePath !== null && is_file($imagePath)) {
         @unlink($imagePath);
     }
-    http_response_code(500);
-    echo json_encode(["error" => $e->getMessage()]);
+    ward_server_error($e);
 }

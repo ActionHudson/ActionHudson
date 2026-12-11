@@ -68,10 +68,9 @@ try {
         "success" => true,
         "affected_rows" => $affectedRows
     ]);
-} catch (Exception $e) {
+} catch (Throwable $e) {
     if (isset($pdo) && $pdo->inTransaction()) {
         $pdo->rollBack();
     }
-    http_response_code(500);
-    echo json_encode(["error" => $e->getMessage()]);
+    ward_server_error($e);
 }

@@ -1,54 +1,37 @@
 <?php
-$origin = $_SERVER['HTTP_ORIGIN'] ?? '*';
-header("Access-Control-Allow-Origin: $origin");
-header("Access-Control-Allow-Credentials: true");
-header("Access-Control-Allow-Methods: POST, OPTIONS");
-header("Access-Control-Allow-Headers: Content-Type");
 header("Content-Type: application/json; charset=UTF-8");
 
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    exit;
+require __DIR__ . '/ward.php';
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    ward_fail(405, "Method not allowed");
 }
 
-$config = require(__DIR__ . '/../config.php');
+ward_same_origin();
 
 try {
-    $dsn = "mysql:host={$config['host']};dbname={$config['database']};charset=utf8mb4";
-    $pdo = new PDO($dsn, $config['username'], $config['password'], [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-    ]);
+    $pdo = ward_pdo();
 
     $input = json_decode(file_get_contents("php://input"), true);
-    $username = $input['username'] ?? '';
-    $password = $input['password'] ?? '';
+    $username = is_string($input['username'] ?? null) ? $input['username'] : '';
+    $password = is_string($input['password'] ?? null) ? $input['password'] : '';
 
     $stmt = $pdo->prepare("SELECT id, password, role FROM users WHERE username = ?");
     $stmt->execute([$username]);
     $user = $stmt->fetch();
 
-    if ($user && password_verify($password, $user['password'])) {
-        $token = bin2hex(random_bytes(32));
-
-        $updateStmt = $pdo->prepare("UPDATE users SET auth_token = ? WHERE id = ?");
-        $updateStmt->execute([$token, $user['id']]);
-
-        setcookie('auth_token', $token, [
-            'expires' => time() + 86400,
-            'path' => '/',
-            'httponly' => true,
-            'samesite' => 'Strict'
-        ]);
-
-        echo json_encode([
-            "status" => "success",
-            "role" => $user['role']
-        ]);
-    } else {
+    if (!$user || !password_verify($password, $user['password'])) {
         http_response_code(401);
         echo json_encode(["status" => "error", "message" => "Invalid credentials"]);
+        exit;
     }
-} catch (Exception $e) {
-    http_response_code(500);
-    echo json_encode(["error" => $e->getMessage()]);
+
+    ward_start_session($pdo, (int) $user['id']);
+
+    echo json_encode([
+        "status" => "success",
+        "role" => $user['role']
+    ]);
+} catch (Throwable $e) {
+    ward_server_error($e);
 }

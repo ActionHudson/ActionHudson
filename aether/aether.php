@@ -66,7 +66,6 @@ try {
         $stmt->execute($values);
         echo json_encode(["success" => true, "id" => $pdo->lastInsertId()]);
     }
-} catch (Exception $e) {
-    http_response_code(500);
-    echo json_encode(["error" => $e->getMessage()]);
+} catch (Throwable $e) {
+    ward_server_error($e);
 }
