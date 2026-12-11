@@ -19,7 +19,7 @@ export default [
             }
         },
         settings: {
-            react: { version: '18.3' },
+            react: { version: '19.0' },
             'import/resolver': {
                 node: {
                     extensions: [ '.js', '.jsx' ]
@@ -69,10 +69,10 @@ export default [
                 }
             ],
             'lines-between-class-members': [ 'error', 'always' ],
-            'max-len': [ 1, { code: 80 } ],
+            'max-len': [ 'warn', { code: 120, ignoreStrings: true, ignoreTemplateLiterals: true } ],
             'max-statements-per-line': [ 'error', { max: 1 } ],
             'new-parens': 'error',
-            'no-confusing-arrow': 'warn',
+            'no-confusing-arrow': 'off',
             'no-extra-parens': [ 'error', 'all', { ignoreJSX: 'all' } ],
             'no-extra-semi': 'warn',
             'no-floating-decimal': 'error',
@@ -249,5 +249,13 @@ export default [
                 }
             ]
         }
+    },
+    {
+        files: ['**/*.test.{js,jsx}'],
+        rules: { 'react/prop-types': 'off' }
+    },
+    {
+        files: [ 'vite.config.js', 'dev/**/*.js' ],
+        languageOptions: { globals: globals.node }
     }
 ];

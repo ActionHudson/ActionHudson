@@ -18,6 +18,7 @@ jobs:
               run: |
                   npm install --legacy-peer-deps
                   npm run build
+                  cp -r aether dist/aether
             - name: Sync to IONOS via SFTP
               uses: wlixcc/SFTP-Deploy-Action@v1.2.4
               with:

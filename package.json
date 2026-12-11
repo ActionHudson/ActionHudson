@@ -17,10 +17,7 @@
         "test:ui": "vitest --ui",
         "test:run": "vitest run",
         "storybook": "storybook dev -p 6006",
-        "build-storybook": "storybook build",
-        "predeploy": "npm run build",
-        "deploy": "gh-pages -d dist",
-        "build-deploy": "npm run build && npm run deploy"
+        "build-storybook": "storybook build"
     },
     "dependencies": {
         "@mantine/carousel": "^9.6.1",
@@ -66,7 +63,6 @@
         "eslint-plugin-react-hooks": "^7.1.1",
         "eslint-plugin-react-refresh": "^0.5.6",
         "eslint-plugin-storybook": "^10.6.0",
-        "gh-pages": "^6.3.0",
         "globals": "^17.12.0",
         "jsdom": "^30.0.1",
         "json-server": "^0.17.4",

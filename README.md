@@ -40,120 +40,66 @@ src/Codex/
 
 ### Prerequisites
 
-- Node.js 18+
+- Node.js 20+
 - npm
 
-### Installation and Setup
-
-1.  **Clone the repository:**
-
-    ```bash
-    git clone <repository-url>
-    cd actionsite
-    ```
-
-2.  **Install dependencies:**
-
-    ```bash
-    npm install
-    ```
-
-3.  **Run the development server:**
-    This command starts the Vite development server.
-    ```bash
-    npm run dev
-    ```
-    The application will be available at `http://localhost:5173`.
-
-### Development with Mock API
-
-This project includes a mock API using `json-server`. The data is stored in `db.json`.
-
-To run the Vite development server and the mock API server concurrently, use:
+### Setup
 
 ```bash
+git clone <repository-url>
+cd ActionHudson
+npm install --legacy-peer-deps
 npm run dev-db
 ```
 
-The application will be at `http://localhost:5173` and the mock API at `http://localhost:5000`.
+The site runs at `http://localhost:3000` and the mock API (json-server, data in `db.json`) at `http://localhost:5000`.
 
-## Available Scripts
+### Local development
 
-### Development
+There is no PHP locally. Vite stands in for the `aether/` endpoints:
 
-- `npm run dev`: Starts the Vite development server.
-- `npm run dev:host`: Starts the Vite development server, exposing it to the network.
-- `npm run dev-db`: Runs both the Vite server and the `json-server` mock API.
-- `npm run dev-db:host`: Runs both servers and exposes them to the network.
+- `manifest`, `scry`, `aether`, `inscribe` and `update` are proxied to json-server (see `vite.config.js`).
+- `login`, `check_auth`, `logout` and `save_recipe` are handled by `dev/aetherMock.js`.
+  Any username in `db.json`'s `users` table signs in, with any password, as admin.
+  Uploaded recipe images are saved to `public/data/recipeImages/` (not committed).
 
-### Building
+## Scripts
 
-- `npm run build`: Builds the application for production in the `dist` directory.
-- `npm run preview`: Serves the production build locally for preview.
+- `npm run dev`: Vite only.
+- `npm run dev-db`: Vite and the json-server mock API.
+- `npm run dev:host` / `npm run dev-db:host`: the same, reachable from other devices on the network.
+- `npm run build`: production build into `dist/`.
+- `npm run preview`: serve the production build.
+- `npm test` / `npm run test:run`: Vitest (watch / once).
+- `npm run lint` / `npm run lint:fix`: ESLint.
+- `npm run storybook`: Storybook on port 6006.
 
-### Testing
+## Backend (`aether/`)
 
-- `npm test`: Runs tests with Vitest.
-- `npm run test:ui`: Runs tests with the Vitest UI.
-- `npm run test:run`: Runs tests once without watch mode.
+PHP endpoints talking to MySQL. `config.php` (not in git) sits one level above `aether/` on the server.
 
-### Code Quality
+- `manifest.php?table=x`: all rows of a table.
+- `scry.php?table=x&id=y`: one row.
+- `save_recipe.php`: add or edit a recipe with an optional image. Logged-in users only.
+- `aether.php`: generic insert/update for the AetherEditor page. Admins only.
+- `inscribe.php` / `update.php`: generic insert / update. Logged-in users only.
+- `login.php`, `check_auth.php`, `logout.php`: sessions are stored in the `user_sessions` table.
+- `ward.php`: shared helpers (database connection, login checks, errors).
 
-- `npm run lint`: Lints the code using ESLint.
-- `npm run lint:fix`: Automatically fixes linting issues.
+Set `'debug' => true` in `config.php` to see full server error messages while fixing a problem.
 
-### Storybook
-
-- `npm run storybook`: Starts the Storybook development server.
-- `npm run build-storybook`: Builds Storybook as a static web application.
-
-### Deployment
-
-- `npm run deploy`: Deploys the content of the `dist` folder to GitHub Pages.
-- `npm run build-deploy`: Builds the project and then deploys it.
+Database changes live in `database/` and are run by hand on the live database.
 
 ## Tech Stack
 
-### Core Frameworks
-
-- **React 18**: A JavaScript library for building user interfaces.
-- **Vite**: A modern, fast build tool and development server.
-- **React Router**: For client-side routing.
-
-### UI and Styling
-
-- **Mantine**: A comprehensive React components library.
-- **PostCSS**: Used for CSS transformations, with `postcss-preset-mantine`.
-
-### Backend
-
-- **json-server**: Used for creating a mock REST API with the `db.json` file.
-- **PHP**: A directory of PHP files is included in the `aether/` directory, suggesting a PHP-based backend may be used in some contexts.
-
-### Development and Testing
-
-- **Vitest**: A fast unit-testing framework powered by Vite.
-- **React Testing Library**: For testing React components.
-- **Storybook**: For isolated component development and documentation.
-- **ESLint**: For static code analysis and enforcing code style.
+- React 19, Vite, React Router
+- Mantine 9, mantine-datatable, Tabler icons (only those listed in `src/Codex/Runes/Icon/icons.js` are bundled)
+- PHP and MySQL on IONOS; json-server for local development
+- Vitest, React Testing Library, Storybook, ESLint
 
 ## Deployment
 
-This project is configured for deployment to GitHub Pages.
-
-### Manual Deployment
-
-You can deploy the application by running:
-
-```bash
-npm run build-deploy
-```
-
-This script first builds the project and then uses `gh-pages` to push the `dist` directory to the `gh-pages` branch of your repository.
-
-### Automated Deployment
-
-The `.github/workflows/deploy.yml` file sets up a GitHub Actions workflow that automatically deploys the application to GitHub Pages whenever code is pushed to the `main` branch.
+Pushing to `main` runs `.github/workflows/deploy.yml`, which builds the site, copies `aether/` into the build and uploads it to IONOS over SFTP. Files on the server that are not in the build (such as `config.php` and uploaded images) are left alone.
 
 ## License
 
