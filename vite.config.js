@@ -1,8 +1,70 @@
+import { Buffer } from "node:buffer";
+import { randomBytes } from "node:crypto";
+import { mkdir, writeFile } from "node:fs/promises";
+import nodePath from "node:path";
+
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
+// Dev-only stand-in for aether/upload_image.php: json-server cannot take file
+// uploads, so this saves the image to public/data/recipeImages instead.
+const devRecipeImageUpload = () => ({
+    name: "dev-recipe-image-upload",
+    apply: "serve",
+    configureServer (server) {
+        const types = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+        const dir = nodePath.resolve(server.config.root, "public/data/recipeImages");
+
+        server.middlewares.use("/aether/upload_image.php", async (req, res) => {
+            const send = (status, body) => {
+                res.statusCode = status;
+                res.setHeader("Content-Type", "application/json");
+                res.end(JSON.stringify(body));
+            };
+
+            if (req.method !== "POST") {
+                return send(405, { error: "Method not allowed" });
+            }
+
+            try {
+                const chunks = [];
+                for await (const chunk of req) {
+                    chunks.push(chunk);
+                }
+                const form = await new Request("http://localhost/", {
+                    method: "POST",
+                    headers: { "content-type": req.headers["content-type"] ?? "" },
+                    body: Buffer.concat(chunks)
+                }).formData();
+
+                const file = form.get("image");
+                if (!file || typeof file === "string") {
+                    return send(400, { error: "No image was sent" });
+                }
+                if (file.size > 5 * 1024 * 1024) {
+                    return send(413, { error: "Image must be 5 MB or smaller" });
+                }
+                const ext = types[file.type];
+                if (!ext) {
+                    return send(415, { error: "Only JPEG, PNG or WebP images are allowed" });
+                }
+
+                const slug = String(form.get("name") ?? "recipe")
+                    .replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase().slice(0, 40) || "recipe";
+                const filename = `${ slug }-${ randomBytes(4).toString("hex") }.${ ext }`;
+
+                await mkdir(dir, { recursive: true });
+                await writeFile(nodePath.join(dir, filename), Buffer.from(await file.arrayBuffer()));
+                return send(200, { success: true, filename });
+            } catch (err) {
+                return send(500, { error: err.message });
+            }
+        });
+    }
+});
+
 export default defineConfig({
-    plugins: [react()],
+    plugins: [ react(), devRecipeImageUpload() ],
     publicDir: 'public',
     base: "/",
     server: {

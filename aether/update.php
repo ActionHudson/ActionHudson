@@ -1,46 +1,43 @@
 <?php
-header("Access-Control-Allow-Origin: *");
-header("Access-Control-Allow-Methods: POST, OPTIONS");
-header("Access-Control-Allow-Headers: Content-Type");
 header("Content-Type: application/json; charset=UTF-8");
 
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    exit;
+require __DIR__ . '/ward.php';
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    ward_fail(405, "Method not allowed");
 }
 
-$config = require(__DIR__ . '/../config.php');
+ward_same_origin();
+
 $rawInput = json_decode(file_get_contents("php://input"), true);
 
-if (!$rawInput) {
-    http_response_code(400);
-    echo json_encode(["error" => "Invalid request format"]);
-    exit;
+if (!$rawInput || !is_array($rawInput)) {
+    ward_fail(400, "Invalid request format");
 }
 
 $isMulti = isset($rawInput[0]) && is_array($rawInput[0]);
 $items = $isMulti ? $rawInput : [$rawInput];
-$allowedTables = ['plants', 'recipes', 'references', 'wow_characters'];
 $affectedRows = 0;
 
 try {
-    $dsn = "mysql:host={$config['host']};dbname={$config['database']};charset=utf8mb4";
-    $pdo = new PDO($dsn, $config['username'], $config['password'], [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-    ]);
+    $pdo = ward_pdo();
+    ward_require_user($pdo);
+
+    // Check every item before changing anything.
+    foreach ($items as $input) {
+        if (!is_array($input) || !isset($input['table']) || !isset($input['id']) || $input['id'] === '') {
+            ward_fail(400, "Missing table or id in payload");
+        }
+        ward_require_table($input['table']);
+        $keys = array_diff(array_keys($input), ['table', 'id']);
+        ward_require_columns($pdo, $input['table'], $keys);
+    }
 
     $pdo->beginTransaction();
 
     foreach ($items as $input) {
-        if (!isset($input['table']) || !isset($input['id']) || ($input['id'] === '' && $input['id'] !== 0)) {
-            throw new Exception("Missing table or id in payload");
-        }
-
         $table = $input['table'];
         $id = $input['id'];
-
-        if (!in_array($table, $allowedTables)) {
-            throw new Exception("Invalid table: " . $table);
-        }
 
         $setSegments = [];
         $values = [];
@@ -51,12 +48,7 @@ try {
             }
 
             $setSegments[] = "`$column` = ?";
-
-            if (is_array($val)) {
-                $values[] = json_encode($val);
-            } else {
-                $values[] = $val === "" ? null : $val;
-            }
+            $values[] = ward_db_value($val);
         }
 
         if (!empty($setSegments)) {

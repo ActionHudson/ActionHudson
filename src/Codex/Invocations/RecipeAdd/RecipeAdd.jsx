@@ -5,11 +5,13 @@ import {
 import { useForm } from '@mantine/form';
 import { useMemo, useState } from 'react';
 
+import { responseError, uploadRecipeImage } from '../../../Helpers/recipeImage';
 import { Colours } from '../../ArcaneThreads/Colours';
 import { notify } from '../../ArcaneThreads/Notify';
 import Icon from '../../Runes/Icon/Icon';
 import NIclasses from '../../Runes/NumberInput/NumberInput.module.css';
 import ScrollArea from '../../Runes/ScrollArea/ScrollArea';
+import ImageDropzone from '../../Sigils/ImageDropzone/ImageDropzone';
 import MSclasses from '../../Sigils/MultiSelect/MultiSelect.module.css';
 
 const errorInputStyles = {
@@ -39,12 +41,13 @@ const NUTRITION_FIELDS = [
 export default function RecipeAdd () {
     const [ step, setStep ] = useState(0);
     const [ submitting, setSubmitting ] = useState(false);
+    const [ imageFile, setImageFile ] = useState(null);
 
     const form = useForm({
         initialValues: {
             recipeName: '', rating: 3, recipeType: '', source: '', serves: 4, prepTime: 0, cookTime: 0,
             kcal: 0, fat: 0, saturates: 0, carbs: 0, sugars: 0, fibre: 0, protein: 0, salt: 0,
-            ingredients: '', method: '', imageFilename: 'Disabled - talk to Admin', notes: ''
+            ingredients: '', method: '', notes: ''
         },
         validate: values => {
             if (step === 0) {
@@ -95,6 +98,11 @@ export default function RecipeAdd () {
     const handleSubmit = async values => {
         setSubmitting(true);
         try {
+            // Upload the image first so a failed upload doesn't leave a recipe without it.
+            const imageFilename = imageFile
+                ? await uploadRecipeImage(imageFile, values.recipeName)
+                : null;
+
             const mappedData = {
                 recipe_name: values.recipeName,
                 recipe_type: values.recipeType,
@@ -111,7 +119,7 @@ export default function RecipeAdd () {
                 protein: values.protein,
                 salt: values.salt,
                 rating: values.rating,
-                image_filename: values.imageFilename
+                image_filename: imageFilename
             };
 
             [ 'ingredients', 'method', 'notes' ].forEach(key => {
@@ -134,7 +142,7 @@ export default function RecipeAdd () {
             });
 
             if (!res.ok) {
-                throw new Error(`Status: ${ res.status }`);
+                throw new Error(await responseError(res));
             }
 
             const result = await res.json();
@@ -145,6 +153,7 @@ export default function RecipeAdd () {
 
             notify.success('Recipe added successfully!');
             form.reset();
+            setImageFile(null);
             setStep(0);
         } catch (err) {
             notify.error('Failed to add recipe.', err.message);
@@ -321,12 +330,12 @@ export default function RecipeAdd () {
                         ) }
 
                         { step === 4 && (
-                            <Fieldset legend="Image" disabled={ submitting }>
+                            <Fieldset legend="Image (Optional)" disabled={ submitting }>
                                 <Stack gap="xs">
-                                    <TextInput
-                                        label="Image File"
-                                        disabled
-                                        { ...form.getInputProps('imageFilename') }
+                                    <ImageDropzone
+                                        file={ imageFile }
+                                        onFileChange={ setImageFile }
+                                        disabled={ submitting }
                                     />
                                     <Group grow mt="md">
                                         <Button variant="outline" color={ Colours.accent.primary } onClick={ prevStep }>Back</Button>

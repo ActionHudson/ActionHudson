@@ -28,3 +28,7 @@ dist-ssr
 storybook-static
 
 config.php
+
+# Recipe images written by the local dev upload mock (the .htaccess is kept)
+public/data/recipeImages/*
+!public/data/recipeImages/.htaccess

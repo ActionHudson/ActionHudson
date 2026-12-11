@@ -1,57 +1,38 @@
 <?php
-header("Access-Control-Allow-Origin: *");
-header("Access-Control-Allow-Methods: POST, OPTIONS");
-header("Access-Control-Allow-Headers: Content-Type");
 header("Content-Type: application/json; charset=UTF-8");
 
-if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
-    exit;
+require __DIR__ . '/ward.php';
+
+if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+    ward_fail(405, "Method not allowed");
 }
 
-$config = require(__DIR__ . '/../config.php');
+ward_same_origin();
+
 $input = json_decode(file_get_contents("php://input"), true);
 
-if (!$input || !isset($input['table']) || !isset($input['data']) || !is_array($input['data'])) {
-    http_response_code(400);
-    echo json_encode(["error" => "Invalid request format"]);
-    exit;
+if (!$input || !isset($input['table']) || !isset($input['data']) || !is_array($input['data']) || empty($input['data'])) {
+    ward_fail(400, "Invalid request format");
 }
 
-$allowedTables = ['plants', 'recipes', 'references', 'wow_characters'];
 $table = $input['table'];
-
-if (!in_array($table, $allowedTables)) {
-    http_response_code(400);
-    echo json_encode(["error" => "Invalid table"]);
-    exit;
-}
+ward_require_table($table);
 
 try {
-    $dsn = "mysql:host={$config['host']};dbname={$config['database']};charset=utf8mb4";
-    $pdo = new PDO($dsn, $config['username'], $config['password'], [
-        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-    ]);
+    $pdo = ward_pdo();
+    ward_require_user($pdo);
 
     $data = $input['data'];
+    unset($data['id']);
     $columns = array_keys($data);
+    ward_require_columns($pdo, $table, $columns);
 
     $columnString = implode("`, `", $columns);
     $placeholderString = implode(", ", array_fill(0, count($columns), "?"));
 
     $sql = "INSERT INTO `$table` (`$columnString`) VALUES ($placeholderString)";
     $stmt = $pdo->prepare($sql);
-
-    $values = [];
-    foreach ($columns as $column) {
-        $val = $data[$column];
-        if (is_array($val)) {
-            $values[] = json_encode($val);
-        } else {
-            $values[] = $val === "" ? null : $val;
-        }
-    }
-
-    $stmt->execute($values);
+    $stmt->execute(array_map('ward_db_value', array_values($data)));
 
     echo json_encode(["success" => true, "id" => $pdo->lastInsertId()]);
 } catch (PDOException $e) {

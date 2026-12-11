@@ -5,11 +5,13 @@ import {
 import { useForm } from '@mantine/form';
 import { useEffect, useMemo, useState } from 'react';
 
+import { recipeImageUrl, responseError, uploadRecipeImage } from '../../../Helpers/recipeImage';
 import { Colours } from '../../ArcaneThreads/Colours';
 import { notify } from '../../ArcaneThreads/Notify';
 import Icon from '../../Runes/Icon/Icon';
 import NIclasses from '../../Runes/NumberInput/NumberInput.module.css';
 import ScrollArea from '../../Runes/ScrollArea/ScrollArea';
+import ImageDropzone from '../../Sigils/ImageDropzone/ImageDropzone';
 import MSclasses from '../../Sigils/MultiSelect/MultiSelect.module.css';
 
 const errorInputStyles = {
@@ -41,12 +43,13 @@ export default function RecipeUpdate () {
     const [ id, setId ] = useState(1);
     const [ loading, setLoading ] = useState(false);
     const [ saving, setSaving ] = useState(false);
+    const [ imageFile, setImageFile ] = useState(null);
 
     const form = useForm({
         initialValues: {
             recipeName: '', rating: 3, recipeType: '', source: '', serves: 4, prepTime: 0, cookTime: 0,
             kcal: 0, fat: 0, saturates: 0, carbs: 0, sugars: 0, fibre: 0, protein: 0, salt: 0,
-            ingredients: '', method: '', imageFilename: 'Disabled - talk to Admin', notes: ''
+            ingredients: '', method: '', imageFilename: null, notes: ''
         },
         validate: values => {
             if (step === 0) {
@@ -112,6 +115,7 @@ export default function RecipeUpdate () {
                         }
                     });
 
+                    // Older recipes were saved with a placeholder instead of a filename.
                     form.setValues({
                         recipeName: parsedData.recipe_name ?? '',
                         rating: Number(parsedData.rating ?? 3),
@@ -130,7 +134,9 @@ export default function RecipeUpdate () {
                         salt: Number(parsedData.salt ?? 0),
                         ingredients: parsedData.ingredients,
                         method: parsedData.method,
-                        image_filename: parsedData.image_filename ?? 'Disabled - talk to Admin',
+                        imageFilename: parsedData.image_filename && parsedData.image_filename !== 'Disabled - talk to Admin'
+                            ? parsedData.image_filename
+                            : null,
                         notes: parsedData.notes
                     });
                 } else {
@@ -156,6 +162,10 @@ export default function RecipeUpdate () {
     const handleSubmit = async values => {
         setSaving(true);
         try {
+            const imageFilename = imageFile
+                ? await uploadRecipeImage(imageFile, values.recipeName)
+                : values.imageFilename;
+
             const mappedPayload = {
                 recipe_name: values.recipeName,
                 rating: values.rating,
@@ -174,7 +184,7 @@ export default function RecipeUpdate () {
                 salt: values.salt,
                 ingredients: values.ingredients,
                 method: values.method,
-                image_filename: values.image_filename,
+                image_filename: imageFilename,
                 notes: values.notes
             };
 
@@ -198,7 +208,10 @@ export default function RecipeUpdate () {
                 body: JSON.stringify(payload)
             });
 
-            if (!res.ok) { throw new Error(`Status: ${ res.status }`); }
+            if (!res.ok) { throw new Error(await responseError(res)); }
+
+            form.setFieldValue('imageFilename', imageFilename);
+            setImageFile(null);
             notify.success('Recipe updated successfully!');
 
         } catch (err) {
@@ -228,7 +241,10 @@ export default function RecipeUpdate () {
                 <NumberInput
                     label="Load Recipe ID"
                     value={ id }
-                    onChange={ val => setId(val === '' ? 0 : Number(val)) }
+                    onChange={ val => {
+                        setImageFile(null);
+                        setId(val === '' ? 0 : Number(val));
+                    } }
                     min={ 0 }
                     style={ { width: 150 } }
                     disabled={ loading || saving }
@@ -383,11 +399,14 @@ export default function RecipeUpdate () {
                         ) }
 
                         { step === 4 && (
-                            <Fieldset legend="Image" disabled={ loading }>
+                            <Fieldset legend="Image (Optional)" disabled={ loading || saving }>
                                 <Stack gap="xs">
-                                    <TextInput
-                                        label="Image File"
-                                        { ...form.getInputProps('image_filename') }
+                                    <ImageDropzone
+                                        file={ imageFile }
+                                        onFileChange={ setImageFile }
+                                        currentSrc={ recipeImageUrl(form.values.imageFilename) }
+                                        onRemoveCurrent={ () => form.setFieldValue('imageFilename', null) }
+                                        disabled={ loading || saving }
                                     />
                                     <Group grow mt="md">
                                         <Button variant="outline" color={ Colours.accent.primary } onClick={ prevStep }>Back</Button>
